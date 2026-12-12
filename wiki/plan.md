@@ -6,6 +6,8 @@
 - To do: graphite materials in gen_assets.py (plate per window size), Graphite tokens settled in palette(), FINISH graphite in LeverDesign.cmake. Check: that plug-in's target/compare loop.
 ## 3. Scatter, to stress-test the system (George, 12 Dec)
 - To do after 2. Check: Scatter's target/compare loop, with LeverLook.h unchanged or changed only here.
+## 4. Splinter (graphite), the second Graphite plug-in (12 Dec)
+- To do: after George's Live check of Scatter, so anything Scatter teaches goes in first. Splinter's buffer view plan (George, 12 Dec) is at Phase 1, its target design. Before it builds: Splinter is public on GitHub, so it needs lever-design without the sibling folder (recommended: a git submodule). Check: ~/claude/fault/wiki/plan.md.
 ## Later
 - To do: plates are sized per window (Lilt's is 736 x 480); gen_assets.py makes one per size as plug-ins arrive.
 - To do: decide whether Spotlight.h moves here too (seven copies today; Lilt's is one version ahead).
