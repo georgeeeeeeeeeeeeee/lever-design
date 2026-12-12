@@ -1,0 +1,633 @@
+#pragma once
+// LeverLook: the Lever Studios made-object look (George, 12 Dec 2026; Lilt is the pilot, Scatter and Imprint follow).
+// v3: the materials are rendered images (brushed plate, walnut cheeks, knob bodies), the logo is the real vector, and
+// everything else is drawn here to match the design sources (Lilt: design/target.html and design/states.html).
+//
+// Lives in ~/claude/lever-design, the one copy for every Lvrs plug-in: include it from there, never copy it
+// (George, 12 Dec 2026). Header-only, JUCE only. CMake: cmake/LeverDesign.cmake (lever_design + lever_design_assets).
+//
+// Needs the assets as JUCE binary data in a namespace LeverAssets (header LeverAssets.h), found by file name:
+//   fonts  barlow-latin-500/600-normal.ttf, barlow-condensed-latin-500/600-normal.ttf, ibm-plex-mono-latin-400/500-normal.ttf
+//          (SIL OFL 1.1, Latin subsets: no ● ○ ▾, so those are drawn as shapes)
+//   images plate-alu@2x.png, walnut-left@2x.png, walnut-right@2x.png, knob-72@2x.png, knob-56@2x.png, knob-44@2x.png
+//   logo   aperture.svg (one path, used as is)
+//
+// Sizes and positions are CSS px, as in the design sources; `top` in the text helpers is the CSS top of the line box.
+//
+// Use: one LeverLook per editor (setLookAndFeel, and setLookAndFeel (nullptr) in the destructor). Per-control options
+// are component properties:
+//   kKnob    on a rotary: 72, 56 or 44, the knob size (the body image is drawn larger, with its shadow)
+//   kPointer on a rotary: the pointer colour as an ARGB int (default dark)
+//   kBipolar on a linear slider: a heavy centre tick
+//   kStyle   on a TextButton: "key" (a raised key, dark with ochre text when on) or "segment" (one side of a switch)
+// A linear slider is laid out as: the slot kSlotPad in from each side, its top kSlotTop down; give it height kSliderH.
+// For Spotlight, set spotlight.style from spotlightStyle() and paintGlow to LeverLook::spotlightGlow.
+
+#include "LeverAssets.h"
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <algorithm>
+
+namespace lvrs
+{
+enum class Finish { Aluminium, Graphite };
+
+struct Palette
+{
+    juce::Colour engrave, title, value, valueShadow;          // on the plate
+    juce::Colour accent, early, straight;                      // state and selection, early, on the grid
+    juce::Colour wellText, wellDim, wellCaption, menuText;     // in the dark wells
+    juce::Colour gridEdge, gridBeat, gridTick;                 // the display's grid
+    juce::Colour pointer, ticks, seam, track, slot, slotTick, slotCentre;
+};
+
+inline const Palette& palette (Finish f)
+{
+    static const Palette alu {
+        juce::Colour (0xff4a4944), juce::Colour (0xff3b3a36), juce::Colour (0xff2b2b29), juce::Colours::white.withAlpha (0.5f),
+        juce::Colour (0xffd39a3f), juce::Colour (0xff7f9dbb), juce::Colour (0xffe7e9ee),
+        juce::Colour (0xffa3a6ab), juce::Colour (0xff6b6e74), juce::Colour (0xff8b8e94), juce::Colour (0xffc9ccd1),
+        juce::Colour (0xff5e6268), juce::Colour (0xff363940), juce::Colour (0xff2a2d32),
+        juce::Colour (0xff2b2a27), juce::Colour (0xff5f5e59), juce::Colour (0xffa6a59f), juce::Colour (0xffa4a39d),
+        juce::Colour (0xff2d2d2b), juce::Colour (0xff77766f), juce::Colour (0xff3f3e3a)
+    };
+    // Graphite (Scatter, Imprint): provisional tokens, settled when the first graphite plug-in is built.
+    static const Palette graphite {
+        juce::Colour (0xff8b8e94), juce::Colour (0xffb9bcc2), juce::Colour (0xffe7e9ee), juce::Colours::black.withAlpha (0.6f),
+        juce::Colour (0xffd39a3f), juce::Colour (0xff7f9dbb), juce::Colour (0xffe7e9ee),
+        juce::Colour (0xffa3a6ab), juce::Colour (0xff6b6e74), juce::Colour (0xff8b8e94), juce::Colour (0xffc9ccd1),
+        juce::Colour (0xff5e6268), juce::Colour (0xff363940), juce::Colour (0xff2a2d32),
+        juce::Colour (0xffe7e9ee), juce::Colour (0xff6b6f76), juce::Colour (0xff141517), juce::Colour (0xff141517),
+        juce::Colour (0xff141517), juce::Colour (0xff6b6f76), juce::Colour (0xff8b8e94)
+    };
+    return f == Finish::Aluminium ? alu : graphite;
+}
+
+// ---- assets -------------------------------------------------------------------------------------------------------
+inline const char* resource (const char* fileName, int& size)
+{
+    for (int i = 0; i < LeverAssets::namedResourceListSize; ++i)
+        if (juce::String (LeverAssets::originalFilenames[i]).endsWith (fileName))
+            return LeverAssets::getNamedResource (LeverAssets::namedResourceList[i], size);
+    jassertfalse;   // an asset missing from the binary data
+    size = 0;
+    return nullptr;
+}
+
+inline juce::Image image (const char* fileName)
+{
+    int size = 0;
+    const char* data = resource (fileName, size);
+    return data != nullptr ? juce::ImageCache::getFromMemory (data, size) : juce::Image();
+}
+
+// Draw an image into r with high-quality resampling (the images are 2x: downsampled at 100 %, 1:1 at 200 %).
+inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r)
+{
+    juce::Graphics::ScopedSaveState s (g);
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    g.drawImage (img, r, juce::RectanglePlacement::stretchToFit);
+}
+
+// ---- type ---------------------------------------------------------------------------------------------------------
+struct Type
+{
+    enum Face { Barlow, Condensed, Mono };
+
+    // px = CSS font-size; trackingEm = CSS letter-spacing in em.
+    static juce::Font font (Face face, int weight, float px, float trackingEm = 0.0f)
+    {
+        juce::Font f (juce::FontOptions().withTypeface (typeface (face, weight)).withPointHeight (px));
+        if (trackingEm != 0.0f) f.setExtraKerningFactor (trackingEm * px / f.getHeight());
+        return f;
+    }
+    static juce::Font barlow (float px, int weight = 500, float tracking = 0.0f) { return font (Barlow, weight, px, tracking); }
+    static juce::Font condensed (float px, int weight = 600, float tracking = 0.16f) { return font (Condensed, weight, px, tracking); }
+    static juce::Font mono (float px, int weight = 400) { return font (Mono, weight, px); }
+
+    static juce::Typeface::Ptr typeface (Face face, int weight)
+    {
+        static Faces faces;
+        const bool heavy = weight >= 550;
+        switch (face)
+        {
+            case Barlow:    return heavy ? faces.barlow600 : faces.barlow500;
+            case Condensed: return heavy ? faces.cond600 : faces.cond500;
+            case Mono:      return heavy ? faces.mono500 : faces.mono400;
+        }
+        return faces.mono400;
+    }
+
+private:
+    struct Faces
+    {
+        static juce::Typeface::Ptr load (const char* file)
+        {
+            int size = 0;
+            const char* data = resource (file, size);
+            return juce::Typeface::createSystemTypefaceFor (data, (size_t) size);
+        }
+        juce::Typeface::Ptr barlow500 = load ("barlow-latin-500-normal.ttf"), barlow600 = load ("barlow-latin-600-normal.ttf"),
+                            cond500 = load ("barlow-condensed-latin-500-normal.ttf"), cond600 = load ("barlow-condensed-latin-600-normal.ttf"),
+                            mono400 = load ("ibm-plex-mono-latin-400-normal.ttf"), mono500 = load ("ibm-plex-mono-latin-500-normal.ttf");
+    };
+};
+
+inline float textWidth (const juce::Font& f, const juce::String& s) { return juce::GlyphArrangement::getStringWidth (f, s); }
+
+// Text in a CSS-like box: x, the line box's top, a width; j's horizontal part is used.
+inline void text (juce::Graphics& g, const juce::String& s, float x, float top, float w, const juce::Font& f,
+                  juce::Justification j = juce::Justification::left)
+{
+    g.setFont (f);
+    g.drawText (s, juce::Rectangle<float> (x, top, w, f.getHeight()), juce::Justification (j.getOnlyHorizontalFlags() | juce::Justification::verticallyCentred), false);
+}
+
+// Engraved: a white 62 % line below and a black 12 % line above the letters.
+inline void engraved (juce::Graphics& g, const juce::String& s, float x, float top, float w, const juce::Font& f,
+                      juce::Justification j = juce::Justification::left, juce::Colour c = palette (Finish::Aluminium).engrave)
+{
+    g.setColour (juce::Colours::white.withAlpha (0.62f)); text (g, s, x, top + 1.0f, w, f, j);
+    g.setColour (juce::Colours::black.withAlpha (0.12f)); text (g, s, x, top - 1.0f, w, f, j);
+    g.setColour (c);                                      text (g, s, x, top, w, f, j);
+}
+
+// The fonts of the look.
+inline juce::Font captionFont() { return Type::condensed (10.5f, 600, 0.16f); }   // group captions, spaced capitals
+inline juce::Font labelFont (float px = 13.0f) { return Type::barlow (px, 500); }  // control names, sentence case
+inline juce::Font valueFont (float px) { return Type::mono (px, 500); }           // values
+inline juce::Font smallFont() { return Type::mono (9.5f); }                       // end labels, scale numbers
+
+inline void caption (juce::Graphics& g, const juce::String& s, float x, float top)
+{
+    engraved (g, s.toUpperCase(), x, top, 300.0f, captionFont());
+}
+
+// ---- shapes -------------------------------------------------------------------------------------------------------
+// A shadow inside r (CSS inset box-shadow): colour, blur, offset.
+inline void insetShadow (juce::Graphics& g, juce::Rectangle<float> r, float radius, juce::Colour c, int blur, juce::Point<int> offset)
+{
+    juce::Path inside; inside.addRoundedRectangle (r, radius);
+    juce::Path frame; frame.addRectangle (r.expanded ((float) blur * 2.0f + 8.0f));
+    frame.addPath (inside);
+    frame.setUsingNonZeroWinding (false);
+    juce::Graphics::ScopedSaveState s (g);
+    g.reduceClipRegion (inside);
+    juce::DropShadow (c, blur, offset).drawForPath (g, frame);
+}
+
+// A recess in the plate: the plate's light edge below, a dark fill top to bottom, a shadow inside along the top.
+inline void recess (juce::Graphics& g, juce::Rectangle<float> r, float radius, juce::Colour top, juce::Colour bottom,
+                    juce::Colour shadow, int blur, int shadowY, float lightBelow = 0.7f)
+{
+    g.setColour (juce::Colours::white.withAlpha (lightBelow));
+    g.fillRoundedRectangle (r.translated (0.0f, 1.0f), radius);
+    g.setGradientFill (juce::ColourGradient (top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false));
+    g.fillRoundedRectangle (r, radius);
+    insetShadow (g, r, radius, shadow, blur, { 0, shadowY });
+}
+
+// The display well: smoked glass in a dark recess, a faint sheen across the top.
+inline void displayWell (juce::Graphics& g, juce::Rectangle<float> r)
+{
+    g.setColour (juce::Colours::black.withAlpha (0.15f));
+    g.fillRoundedRectangle (r.translated (0.0f, -1.0f), 4.0f);
+    recess (g, r, 4.0f, juce::Colour (0xff1b1c1e), juce::Colour (0xff111214), juce::Colours::black.withAlpha (0.85f), 10, 3, 0.75f);
+    g.setColour (juce::Colours::black.withAlpha (0.6f));
+    g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.0f);
+    juce::Graphics::ScopedSaveState s (g);
+    juce::Path clip; clip.addRoundedRectangle (r, 4.0f);
+    g.reduceClipRegion (clip);
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.045f), r.getX(), r.getY(),
+                                             juce::Colours::transparentWhite, r.getX(), r.getY() + 56.0f, false));
+    g.fillRect (r.withHeight (56.0f));
+}
+
+// The status strip's recess.
+inline void statusWell (juce::Graphics& g, juce::Rectangle<float> r)
+{
+    recess (g, r, 3.0f, juce::Colour (0xff141517), juce::Colour (0xff1c1d1f), juce::Colours::black.withAlpha (0.75f), 3, 2);
+}
+
+// The recessed track that keys and switches sit in.
+inline void keyTrack (juce::Graphics& g, juce::Rectangle<float> r, Finish finish = Finish::Aluminium)
+{
+    recess (g, r, 4.0f, palette (finish).track, palette (finish).track, juce::Colours::black.withAlpha (0.5f), 3, 1);
+}
+
+// An engraved divider: a dark line with a light one to its right.
+inline void seam (juce::Graphics& g, float x, float top, float height, Finish finish = Finish::Aluminium)
+{
+    g.setColour (palette (finish).seam);            g.fillRect (x, top, 1.0f, height);
+    g.setColour (juce::Colours::white.withAlpha (0.7f)); g.fillRect (x + 1.0f, top, 1.0f, height);
+}
+
+// A 9 px screw head, lit from the top left, its slot at 35 degrees.
+inline void screw (juce::Graphics& g, float x, float y)
+{
+    const auto r = juce::Rectangle<float> (x, y, 9.0f, 9.0f);
+    g.setColour (juce::Colours::white.withAlpha (0.7f));
+    g.fillEllipse (r.translated (0.0f, 1.0f));
+    juce::ColourGradient head (juce::Colour (0xfff2f1ec), x + 3.15f, y + 2.7f, juce::Colour (0xff7c7b75), x + 3.15f + 8.6f, y + 2.7f, true);
+    head.addColour (0.7, juce::Colour (0xffa9a8a2));
+    g.setGradientFill (head);
+    g.fillEllipse (r);
+    g.setColour (juce::Colours::black.withAlpha (0.35f));
+    g.drawEllipse (r.reduced (0.25f), 0.5f);
+    juce::Path slot; slot.addRectangle (-3.0f, -0.5f, 6.0f, 1.0f);
+    g.setColour (juce::Colour (0xff5a5954));
+    g.fillPath (slot, juce::AffineTransform::rotation (juce::degreesToRadians (35.0f)).translated (x + 4.5f, y + 4.5f));
+}
+
+// The Aperture mark: the path from aperture.svg (210 x 176 units), read once and never redrawn by hand.
+inline const juce::Path& aperturePath()
+{
+    static const juce::Path path = [] {
+        int size = 0;
+        const char* data = resource ("aperture.svg", size);
+        juce::Path p;
+        if (auto svg = juce::parseXML (juce::String::fromUTF8 (data, size)))
+            if (auto* e = svg->getChildByName ("path"))
+                p = juce::Drawable::parseSVGPath (e->getStringAttribute ("d"));
+        return p;
+    }();
+    return path;
+}
+
+// The mark at (x, y), w wide, sunk into the plate: a light edge below, the mark in a dim grey.
+inline void apertureMark (juce::Graphics& g, float x, float y, float w)
+{
+    const auto t = juce::AffineTransform::scale (w / 210.0f).translated (x, y);
+    g.setColour (juce::Colours::white.withAlpha (0.7f)); g.fillPath (aperturePath(), t.translated (0.0f, 1.0f));
+    g.setColour (juce::Colour (0xff7d7c76));             g.fillPath (aperturePath(), t);
+}
+
+// A tick ring round a knob (centre cx, cy): ticks 1.5 px wide from radius `outer` inward, majors longer.
+inline void tickRing (juce::Graphics& g, float cx, float cy, float outer, int ticks, std::initializer_list<int> majors,
+                      Finish finish = Finish::Aluminium)
+{
+    g.setColour (palette (finish).ticks);
+    for (int i = 0; i < ticks; ++i)
+    {
+        const bool major = std::find (majors.begin(), majors.end(), i) != majors.end();
+        juce::Path t; t.addRectangle (-0.75f, -outer, 1.5f, major ? 7.0f : 4.0f);
+        g.fillPath (t, juce::AffineTransform::rotation (juce::degreesToRadians (-135.0f + 270.0f * (float) i / (float) (ticks - 1))).translated (cx, cy));
+    }
+}
+
+// Shapes for the characters the font subsets don't have.
+inline void dot (juce::Graphics& g, float cx, float cy, float d, juce::Colour c, bool hollow = false)
+{
+    g.setColour (c);
+    const auto r = juce::Rectangle<float> (d, d).withCentre ({ cx, cy });
+    if (hollow) g.drawEllipse (r.reduced (0.5f), 1.0f);
+    else        g.fillEllipse (r);
+}
+inline void downTriangle (juce::Graphics& g, float cx, float cy, float w, juce::Colour c)
+{
+    juce::Path p; p.addTriangle (cx - w * 0.5f, cy - w * 0.3f, cx + w * 0.5f, cy - w * 0.3f, cx, cy + w * 0.4f);
+    g.setColour (c);
+    g.fillPath (p);
+}
+
+// A soft glow round a shape (CSS box-shadow 0 0 blur colour).
+inline void glow (juce::Graphics& g, const juce::Path& shape, juce::Colour c, int blur)
+{
+    juce::DropShadow (c, blur, {}).drawForPath (g, shape);
+}
+
+// ---- the LookAndFeel ----------------------------------------------------------------------------------------------
+class LeverLook : public juce::LookAndFeel_V4
+{
+public:
+    static constexpr const char* kKnob = "lvrs.knob";
+    static constexpr const char* kPointer = "lvrs.pointer";
+    static constexpr const char* kBipolar = "lvrs.bipolar";
+    static constexpr const char* kStyle = "lvrs.style";
+    static constexpr const char* kTrimLeft = "lvrs.trimL";    // a key's left edge sits this far (0 or 0.5 px) inside its bounds
+    static constexpr const char* kTrimRight = "lvrs.trimR";   // ... and its right edge (keys on half pixels)
+    static constexpr float kSlotPad = 10.0f, kSlotTop = 12.0f, kSlotH = 6.0f;
+    static constexpr int kSliderH = 34;
+
+    explicit LeverLook (Finish f = Finish::Aluminium) : finish (f)
+    {
+        const auto& p = palette (f);
+        setColour (juce::ComboBox::textColourId, p.accent);
+        setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff1a1b1d));
+        setColour (juce::PopupMenu::textColourId, p.menuText);
+        setColour (juce::PopupMenu::highlightedBackgroundColourId, juce::Colour (0xff2a2b2e));
+        setColour (juce::PopupMenu::highlightedTextColourId, p.accent);
+        setColour (juce::TooltipWindow::backgroundColourId, juce::Colour (0xff1d1e20));
+        setColour (juce::TooltipWindow::textColourId, p.menuText);
+        setColour (juce::TooltipWindow::outlineColourId, juce::Colours::black);
+    }
+
+    const Finish finish;
+
+    static float ringRadius (int knob) { return (float) knob * 34.0f / 56.0f; }   // hover / drag / Spotlight ring
+    static float bodySize (int knob) { return knob == 72 ? 100.0f : knob == 56 ? 78.0f : 61.0f; }
+
+    // ---- knobs: the body image (light from the top left, never turns) and a pointer drawn on top
+    void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float startAngle, float endAngle, juce::Slider& s) override
+    {
+        const auto& p = palette (finish);
+        const int knob = (int) s.getProperties().getWithDefault (kKnob, 56);
+        const auto c = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h).getCentre();
+        const float body = bodySize (knob);
+        auto bodyRect = juce::Rectangle<float> (body, body).withCentre (c);
+        bodyRect.setPosition (std::floor (bodyRect.getX() + 0.5f), std::floor (bodyRect.getY() + 0.5f));   // whole px, as a browser places it
+        drawImage (g, knobImage (knob), bodyRect);
+
+        const float face = (float) knob * 0.84f;
+        const float angle = startAngle + pos * (endAngle - startAngle);
+        juce::Path ptr; ptr.addRoundedRectangle (-1.25f, -face * 0.5f + face * 0.10f, 2.5f, face * 0.30f, 1.25f);
+        const auto rot = juce::AffineTransform::rotation (angle);
+        g.setColour (juce::Colours::white.withAlpha (0.55f));
+        g.fillPath (ptr, juce::AffineTransform::translation (0.0f, 1.0f).followedBy (rot).translated (c.x, c.y));
+        const auto pc = s.getProperties().contains (kPointer) ? juce::Colour ((juce::uint32) (juce::int64) s.getProperties()[kPointer]) : p.pointer;
+        g.setColour (pc);
+        g.fillPath (ptr, rot.translated (c.x, c.y));
+
+        const float rr = ringRadius (knob);
+        if (s.isMouseButtonDown())
+        {
+            g.setColour (p.accent);
+            g.drawEllipse (juce::Rectangle<float> (rr * 2.0f, rr * 2.0f).withCentre (c).reduced (0.75f), 1.5f);
+        }
+        else if (s.isMouseOver())
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.3f));
+            g.drawEllipse (juce::Rectangle<float> (rr * 2.0f, rr * 2.0f).withCentre (c).reduced (0.5f), 1.0f);
+        }
+    }
+
+    // ---- linear slider: a machined slot, a tick rail under it, a machined thumb
+    void drawLinearSlider (juce::Graphics& g, int x, int, int w, int, float sliderPos, float, float,
+                           juce::Slider::SliderStyle style, juce::Slider& s) override
+    {
+        if (style != juce::Slider::LinearHorizontal) { LookAndFeel_V4::drawLinearSlider (g, x, 0, w, s.getHeight(), sliderPos, 0, 0, style, s); return; }
+        const auto& p = palette (finish);
+        const float top = kSlotTop, fx = (float) x, fw = (float) w;
+        recess (g, { fx, top, fw, kSlotH }, 3.0f, p.slot, p.slot, juce::Colours::black.withAlpha (0.8f), 2, 1);
+        const bool bipolar = (bool) s.getProperties().getWithDefault (kBipolar, false);
+        for (int i = 0; i <= 10; ++i)
+        {
+            const float tx = fx + 2.0f + (float) i * (fw - 4.0f) / 10.0f;
+            if (bipolar && i == 5) { g.setColour (p.slotCentre); g.fillRect (tx - 0.5f, top + 9.0f, 2.0f, 10.0f); continue; }
+            g.setColour (p.slotTick);
+            g.fillRect (tx, top + 11.0f, 1.0f, (i == 0 || i == 10) ? 6.0f : 3.0f);
+        }
+        const auto thumb = thumbBounds (sliderPos);
+        drawThumb (g, thumb);
+        const auto ring = thumb.expanded (2.0f);
+        if (s.isMouseButtonDown())
+        {
+            g.setColour (p.accent);
+            g.drawRoundedRectangle (ring.expanded (0.75f), 4.75f, 1.5f);
+        }
+        else if (s.isMouseOver())
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.3f));
+            g.drawRoundedRectangle (ring.expanded (0.5f), 4.5f, 1.0f);
+        }
+    }
+
+    static juce::Rectangle<float> thumbBounds (float sliderPos) { return { sliderPos - 8.0f, kSlotTop - 10.0f, 16.0f, 26.0f }; }
+
+    static void drawThumb (juce::Graphics& g, juce::Rectangle<float> r)
+    {
+        juce::Path tp; tp.addRoundedRectangle (r, 3.0f);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.45f), 3, { 0, 2 }).drawForPath (g, tp);
+        juce::ColourGradient v (juce::Colour (0xfff9f9f6), r.getX(), r.getY(), juce::Colour (0xffa9a8a2), r.getX(), r.getBottom(), false);
+        v.addColour (0.4, juce::Colour (0xffe2e1dc));
+        v.addColour (0.6, juce::Colour (0xffc4c3bd));
+        g.setGradientFill (v);
+        g.fillPath (tp);
+        juce::Graphics::ScopedSaveState ss (g);
+        g.reduceClipRegion (tp);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.14f), r.getX(), 0.0f, juce::Colours::transparentBlack, r.getX() + 3.0f, 0.0f, false));
+        g.fillRect (r.withWidth (3.0f));
+        g.setGradientFill (juce::ColourGradient (juce::Colours::transparentBlack, r.getRight() - 3.0f, 0.0f, juce::Colours::black.withAlpha (0.18f), r.getRight(), 0.0f, false));
+        g.fillRect (r.withLeft (r.getRight() - 3.0f));
+        g.setColour (juce::Colours::white);
+        g.fillRect (r.getX(), r.getY() + 1.0f, r.getWidth(), 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.22f));
+        g.drawRoundedRectangle (r.reduced (0.5f), 2.5f, 1.0f);
+        g.setColour (juce::Colour (0xff6d6c66));
+        g.fillRect (r.getX() + 7.5f, r.getY() + 5.0f, 1.0f, 16.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.8f));
+        g.fillRect (r.getX() + 8.5f, r.getY() + 5.0f, 1.0f, 16.0f);
+    }
+
+    int getSliderThumbRadius (juce::Slider& s) override { return s.isHorizontal() ? 8 : LookAndFeel_V4::getSliderThumbRadius (s); }
+
+    juce::Slider::SliderLayout getSliderLayout (juce::Slider& s) override
+    {
+        juce::Slider::SliderLayout l;
+        l.sliderBounds = s.getLocalBounds();
+        if (s.isHorizontal()) l.sliderBounds.reduce ((int) kSlotPad, 0);   // the thumb's centre travels the slot's full length
+        return l;
+    }
+
+    // ---- keys and switches
+    static juce::Rectangle<float> keyRect (juce::Button& b)
+    {
+        auto r = b.getLocalBounds().toFloat();
+        r.removeFromLeft ((float) b.getProperties().getWithDefault (kTrimLeft, 0.0f));
+        r.removeFromRight ((float) b.getProperties().getWithDefault (kTrimRight, 0.0f));
+        return r;
+    }
+
+    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override
+    {
+        const auto r = keyRect (b);
+        const bool segment = b.getProperties().getWithDefault (kStyle, "key").toString() == "segment";
+        const bool on = b.getToggleState();
+        const float radius = segment ? 3.0f : 2.0f;
+        juce::Path shape; shape.addRoundedRectangle (r, radius);
+        if (segment && ! on)
+        {
+            if (down)      { g.setColour (juce::Colours::black.withAlpha (0.08f)); g.fillPath (shape); }
+            else if (over) { g.setColour (juce::Colours::white.withAlpha (0.18f)); g.fillPath (shape); }
+            return;
+        }
+        if (on && ! segment)
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1d1e20), 0.0f, r.getY(), juce::Colour (0xff2a2b2e), 0.0f, r.getBottom(), false));
+            g.fillPath (shape);
+            insetShadow (g, r, radius, juce::Colours::black.withAlpha (0.8f), 2, { 0, 1 });
+            return;
+        }
+        if (down && ! segment)
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc4c3bd), 0.0f, r.getY(), juce::Colour (0xffdcdbd6), 0.0f, r.getBottom(), false));
+            g.fillPath (shape);
+            insetShadow (g, r, radius, juce::Colours::black.withAlpha (0.45f), 2, { 0, 1 });
+            return;
+        }
+        const bool hover = over && ! segment;
+        juce::DropShadow (juce::Colours::black.withAlpha (segment ? 0.4f : 0.35f), segment ? 2 : 1, { 0, 1 }).drawForPath (g, shape);
+        g.setGradientFill (juce::ColourGradient (hover ? juce::Colours::white : juce::Colour (0xfffafaf8), 0.0f, r.getY(),
+                                                 hover ? juce::Colour (0xffd9d8d2) : juce::Colour (0xffcfcec8), 0.0f, r.getBottom(), false));
+        g.fillPath (shape);
+        {
+            juce::Graphics::ScopedSaveState ss (g);
+            g.reduceClipRegion (shape);
+            g.setColour (juce::Colours::white);
+            g.fillRect (r.getX(), r.getY(), r.getWidth(), 1.0f);
+        }
+        if (hover) { g.setColour (juce::Colours::black.withAlpha (0.25f)); g.drawRoundedRectangle (r.reduced (0.5f), radius, 1.0f); }
+    }
+
+    juce::Font getTextButtonFont (juce::TextButton& b, int) override
+    {
+        return Type::mono (b.getProperties().getWithDefault (kStyle, "key").toString() == "segment" ? 11.5f : 11.0f);
+    }
+
+    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool over, bool down) override
+    {
+        const auto& p = palette (finish);
+        const bool segment = b.getProperties().getWithDefault (kStyle, "key").toString() == "segment";
+        const bool on = b.getToggleState();
+        const auto f = getTextButtonFont (b, b.getHeight());
+        const auto r = keyRect (b);
+        const float top = r.getCentreY() - f.getHeight() * 0.5f;
+        if (segment && ! on)
+        {
+            g.setColour (juce::Colours::white.withAlpha (0.4f));
+            text (g, b.getButtonText(), r.getX(), top + 1.0f, r.getWidth(), f, juce::Justification::centred);
+        }
+        g.setColour (segment ? (on ? p.value : juce::Colour (0xff4f4e49))
+                             : on ? p.accent : (over && ! down) ? p.value : juce::Colour (0xff3b3a36));
+        text (g, b.getButtonText(), r.getX(), top, r.getWidth(), f, juce::Justification::centred);
+    }
+
+    // ---- the display window (a ComboBox) and its menu
+    void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override
+    {
+        const auto r = juce::Rectangle<float> ((float) w, (float) h);
+        recess (g, r, 3.0f, juce::Colour (0xff151617), juce::Colour (0xff1d1e20), juce::Colours::black.withAlpha (0.8f), 4, 2);
+        if (box.isPopupActive())
+        {
+            g.setColour (palette (finish).accent.withAlpha (0.55f));
+            g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
+        }
+        juce::Path chevron;
+        chevron.startNewSubPath (0.9f, 1.0f); chevron.lineTo (4.5f, 5.0f); chevron.lineTo (8.1f, 1.0f);
+        g.setColour (juce::Colour (0xff7c7f85));
+        g.strokePath (chevron, juce::PathStrokeType (1.4f), juce::AffineTransform::translation ((float) w - 19.0f, 11.0f));
+    }
+
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return Type::mono (12.5f); }
+
+    void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
+    {
+        label.setBounds (11, 0, box.getWidth() - 30, box.getHeight());
+        label.setBorderSize ({});
+        label.setFont (getComboBoxFont (box));
+    }
+
+    juce::Font getPopupMenuFont() override { return Type::mono (11.5f); }
+    int getPopupMenuBorderSize() override { return 1; }
+
+    void drawPopupMenuBackground (juce::Graphics& g, int w, int h) override
+    {
+        g.fillAll (findColour (juce::PopupMenu::backgroundColourId));
+        g.setColour (juce::Colours::black);
+        g.drawRect (0, 0, w, h);
+    }
+
+    void getIdealPopupMenuItemSize (const juce::String& t, bool separator, int, int& w, int& h) override
+    {
+        w = (int) std::ceil (textWidth (getPopupMenuFont(), t)) + 30;
+        h = separator ? 7 : 24;
+    }
+
+    // The current item (ticked) is lit in the accent; the one under the mouse is lifted.
+    void drawPopupMenuItem (juce::Graphics& g, const juce::Rectangle<int>& area, bool separator, bool, bool highlighted, bool ticked,
+                            bool, const juce::String& t, const juce::String&, const juce::Drawable*, const juce::Colour*) override
+    {
+        if (separator) { g.setColour (juce::Colour (0xff2a2b2e)); g.fillRect (area.withSizeKeepingCentre (area.getWidth(), 1)); return; }
+        const auto r = area.toFloat();
+        if (ticked || highlighted)
+        {
+            g.setColour (ticked ? juce::Colour (0xff2a2b2e) : juce::Colour (0xff232427));
+            g.fillRect (r);
+        }
+        g.setColour (ticked ? palette (finish).accent : highlighted ? palette (finish).straight : palette (finish).menuText);
+        const auto f = getPopupMenuFont();
+        text (g, t, r.getX() + 11.0f, r.getCentreY() - f.getHeight() * 0.5f, r.getWidth() - 14.0f, f);
+    }
+
+    // ---- tooltips
+    juce::Rectangle<int> getTooltipBounds (const juce::String& tip, juce::Point<int> at, juce::Rectangle<int> parent) override
+    {
+        const int w = (int) std::ceil (textWidth (Type::mono (10.5f), tip)) + 20, h = 22;
+        return juce::Rectangle<int> (at.x - w / 2, at.y + 14, w, h).constrainedWithin (parent);
+    }
+
+    void drawTooltip (juce::Graphics& g, const juce::String& tip, int w, int h) override
+    {
+        const auto r = juce::Rectangle<float> ((float) w, (float) h);
+        g.setColour (juce::Colour (0xff1d1e20));
+        g.fillRoundedRectangle (r, 3.0f);
+        g.setColour (juce::Colours::black);
+        g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
+        g.setColour (palette (finish).menuText);
+        const auto f = Type::mono (10.5f);
+        text (g, tip, 0.0f, r.getCentreY() - f.getHeight() * 0.5f, r.getWidth(), f, juce::Justification::centred);
+    }
+
+    // ---- Spotlight: a 2 px ochre ring with a soft glow; the tag a dark pill with ochre text
+    template <typename SpotlightStyle>
+    static void styleSpotlight (SpotlightStyle& st, Finish f = Finish::Aluminium)
+    {
+        const auto& p = palette (f);
+        st.glow = p.accent;
+        st.tagBack = juce::Colour (0xff1d1e20);
+        st.tagText = p.accent;
+        st.tagFont = Type::mono (10.5f);
+        st.separator = ": ";
+        st.tagOutline = false;
+        st.tagHeight = 20.0f;
+        st.tagPadding = 20.0f;
+        st.paintGlow = [f] (juce::Graphics& g, juce::Component& target, juce::Rectangle<float> area, float a) { spotlightGlow (g, target, area, a, f); };
+    }
+
+    static void spotlightGlow (juce::Graphics& g, juce::Component& target, juce::Rectangle<float> area, float a, Finish f = Finish::Aluminium)
+    {
+        const auto accent = palette (f).accent;
+        juce::Path ring;
+        if (auto* s = dynamic_cast<juce::Slider*> (&target); s != nullptr && s->isRotary())
+        {
+            const float rr = ringRadius ((int) s->getProperties().getWithDefault (kKnob, 56));
+            ring.addEllipse (juce::Rectangle<float> (rr * 2.0f, rr * 2.0f).withCentre (area.getCentre()));
+        }
+        else if (s != nullptr && s->isHorizontal())
+        {
+            const auto thumb = thumbBounds ((float) s->getPositionOfValue (s->getValue())).expanded (2.0f).translated (area.getX(), area.getY());
+            ring.addRoundedRectangle (thumb, 4.0f);
+        }
+        else
+            ring.addRoundedRectangle (area.expanded (2.0f), 4.0f);
+        {   // the glow only outside the ring, as a CSS box-shadow: the control itself stays clear
+            juce::Graphics::ScopedSaveState ss (g);
+            juce::Path outside; outside.addRectangle (ring.getBounds().expanded (40.0f));
+            outside.addPath (ring);
+            outside.setUsingNonZeroWinding (false);
+            g.reduceClipRegion (outside);
+            glow (g, ring, accent.withAlpha (0.6f * a), 12);
+        }
+        g.setColour (accent.withAlpha (a));
+        g.strokePath (ring, juce::PathStrokeType (2.0f));
+    }
+
+private:
+    const juce::Image& knobImage (int knob)
+    {
+        static const juce::Image k72 = image ("knob-72@2x.png"), k56 = image ("knob-56@2x.png"), k44 = image ("knob-44@2x.png");
+        return knob == 72 ? k72 : knob == 56 ? k56 : k44;
+    }
+};
+} // namespace lvrs

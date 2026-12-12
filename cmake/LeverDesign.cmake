@@ -1,0 +1,33 @@
+# The Lever look for a plug-in: LeverLook.h on the include path and the assets as JUCE binary data (namespace
+# LeverAssets, header LeverAssets.h), all from this one folder. Plug-ins include this file; they never copy from it.
+#
+#   set(LEVER_DESIGN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../lever-design" CACHE PATH "The shared Lever look")
+#   include("${LEVER_DESIGN_DIR}/cmake/LeverDesign.cmake")
+#   lever_design_assets(<Name>Assets FINISH aluminium)      # then link <Name>Assets and lever_design into the plug-in
+#
+# FINISH picks the material images: aluminium = the brushed plate + walnut cheeks. graphite: to come (wiki/plan.md).
+
+get_filename_component(LEVER_DESIGN_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+
+if(NOT TARGET lever_design)
+    add_library(lever_design INTERFACE)
+    target_include_directories(lever_design INTERFACE "${LEVER_DESIGN_ROOT}")
+endif()
+
+function(lever_design_assets target)
+    cmake_parse_arguments(LD "" "FINISH" "" ${ARGN})
+    set(A "${LEVER_DESIGN_ROOT}/assets")
+    set(files
+        ${A}/fonts/barlow-latin-500-normal.ttf ${A}/fonts/barlow-latin-600-normal.ttf
+        ${A}/fonts/barlow-condensed-latin-500-normal.ttf ${A}/fonts/barlow-condensed-latin-600-normal.ttf
+        ${A}/fonts/ibm-plex-mono-latin-400-normal.ttf ${A}/fonts/ibm-plex-mono-latin-500-normal.ttf
+        ${A}/ui/knob-72@2x.png ${A}/ui/knob-56@2x.png ${A}/ui/knob-44@2x.png
+        ${A}/aperture.svg)
+    if(LD_FINISH STREQUAL "aluminium")
+        list(APPEND files ${A}/ui/plate-alu@2x.png ${A}/ui/walnut-left@2x.png ${A}/ui/walnut-right@2x.png)
+    else()
+        message(FATAL_ERROR "lever_design_assets: FINISH must be aluminium (graphite is not built yet)")
+    endif()
+    juce_add_binary_data(${target} HEADER_NAME LeverAssets.h NAMESPACE LeverAssets SOURCES ${files})
+    set_target_properties(${target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endfunction()
