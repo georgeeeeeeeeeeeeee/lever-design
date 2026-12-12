@@ -5,5 +5,6 @@ The Lever Studios look, one copy for every Lvrs plug-in (made 12 Dec 2026 from L
 - `tools/gen_assets.py`: renders `assets/ui` (numpy + cv2).
 - `cmake/LeverDesign.cmake`: how a plug-in uses all this. See the header of that file.
 - `checks/drift.sh`: fails if any plug-in holds its own copy of the look.
-Consumers: Lilt (aluminium). Each plug-in keeps its own layout and its own target/states design pages (e.g. lilt/design).
+- `tools/compare.py target build [--out f.png] [--regions r.json]`: the match-the-target check every plug-in uses.
+Consumers: Lilt (aluminium); Scatter (graphite) being built. Each plug-in keeps its own layout and its own target/states design pages (e.g. lilt/design).
 Pages: [[decisions]], [[craft]], [[plan]], [[log]].

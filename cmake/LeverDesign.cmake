@@ -5,7 +5,8 @@
 #   include("${LEVER_DESIGN_DIR}/cmake/LeverDesign.cmake")
 #   lever_design_assets(<Name>Assets FINISH aluminium)      # then link <Name>Assets and lever_design into the plug-in
 #
-# FINISH picks the material images: aluminium = the brushed plate + walnut cheeks. graphite: to come (wiki/plan.md).
+# FINISH picks the material images: aluminium = the brushed plate, walnut cheeks, knob-*; graphite = the bead-blasted
+# plate (sized for Scatter, 1224 x 800), rails, gknob-* (with a 36 px size).
 
 get_filename_component(LEVER_DESIGN_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 
@@ -21,12 +22,15 @@ function(lever_design_assets target)
         ${A}/fonts/barlow-latin-500-normal.ttf ${A}/fonts/barlow-latin-600-normal.ttf
         ${A}/fonts/barlow-condensed-latin-500-normal.ttf ${A}/fonts/barlow-condensed-latin-600-normal.ttf
         ${A}/fonts/ibm-plex-mono-latin-400-normal.ttf ${A}/fonts/ibm-plex-mono-latin-500-normal.ttf
-        ${A}/ui/knob-72@2x.png ${A}/ui/knob-56@2x.png ${A}/ui/knob-44@2x.png
         ${A}/aperture.svg)
     if(LD_FINISH STREQUAL "aluminium")
-        list(APPEND files ${A}/ui/plate-alu@2x.png ${A}/ui/walnut-left@2x.png ${A}/ui/walnut-right@2x.png)
+        list(APPEND files ${A}/ui/plate-alu@2x.png ${A}/ui/walnut-left@2x.png ${A}/ui/walnut-right@2x.png
+            ${A}/ui/knob-72@2x.png ${A}/ui/knob-56@2x.png ${A}/ui/knob-44@2x.png)
+    elseif(LD_FINISH STREQUAL "graphite")
+        list(APPEND files ${A}/ui/plate-graphite@2x.png ${A}/ui/rail-left@2x.png ${A}/ui/rail-right@2x.png
+            ${A}/ui/gknob-72@2x.png ${A}/ui/gknob-56@2x.png ${A}/ui/gknob-44@2x.png ${A}/ui/gknob-36@2x.png)
     else()
-        message(FATAL_ERROR "lever_design_assets: FINISH must be aluminium (graphite is not built yet)")
+        message(FATAL_ERROR "lever_design_assets: FINISH must be aluminium or graphite")
     endif()
     juce_add_binary_data(${target} HEADER_NAME LeverAssets.h NAMESPACE LeverAssets SOURCES ${files})
     set_target_properties(${target} PROPERTIES POSITION_INDEPENDENT_CODE ON)

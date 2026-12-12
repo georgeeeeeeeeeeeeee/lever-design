@@ -40,6 +40,9 @@ struct Palette
     juce::Colour wellText, wellDim, wellCaption, menuText;     // in the dark wells
     juce::Colour gridEdge, gridBeat, gridTick;                 // the display's grid
     juce::Colour pointer, ticks, seam, track, slot, slotTick, slotCentre;
+    // Added 12 Dec 2026 with Graphite (Scatter): labels, the engraving's two edges, the seam's light side, layer colours
+    juce::Colour label, engraveAbove, engraveBelow, seamLight;
+    juce::Colour layerA, layerB;   // two-layer instruments: data colours, never state (George, 12 Dec 2026)
 };
 
 inline const Palette& palette (Finish f)
@@ -50,16 +53,20 @@ inline const Palette& palette (Finish f)
         juce::Colour (0xffa3a6ab), juce::Colour (0xff6b6e74), juce::Colour (0xff8b8e94), juce::Colour (0xffc9ccd1),
         juce::Colour (0xff5e6268), juce::Colour (0xff363940), juce::Colour (0xff2a2d32),
         juce::Colour (0xff2b2a27), juce::Colour (0xff5f5e59), juce::Colour (0xffa6a59f), juce::Colour (0xffa4a39d),
-        juce::Colour (0xff2d2d2b), juce::Colour (0xff77766f), juce::Colour (0xff3f3e3a)
+        juce::Colour (0xff2d2d2b), juce::Colour (0xff77766f), juce::Colour (0xff3f3e3a),
+        juce::Colour (0xff4a4944), juce::Colours::black.withAlpha (0.12f), juce::Colours::white.withAlpha (0.62f), juce::Colours::white.withAlpha (0.7f),
+        juce::Colour (0xff9d8fe0), juce::Colour (0xff84c7a8)
     };
-    // Graphite (Scatter, Imprint): provisional tokens, settled when the first graphite plug-in is built.
+    // Graphite (George's Scatter design, 12 Dec 2026): black anodised, bead-blasted; labels cut pale, the shadow on top.
     static const Palette graphite {
-        juce::Colour (0xff8b8e94), juce::Colour (0xffb9bcc2), juce::Colour (0xffe7e9ee), juce::Colours::black.withAlpha (0.6f),
+        juce::Colour (0xff8e939a), juce::Colour (0xffe4e6ea), juce::Colour (0xffe4e6ea), juce::Colours::transparentBlack,
         juce::Colour (0xffd39a3f), juce::Colour (0xff7f9dbb), juce::Colour (0xffe7e9ee),
         juce::Colour (0xffa3a6ab), juce::Colour (0xff6b6e74), juce::Colour (0xff8b8e94), juce::Colour (0xffc9ccd1),
         juce::Colour (0xff5e6268), juce::Colour (0xff363940), juce::Colour (0xff2a2d32),
-        juce::Colour (0xffe7e9ee), juce::Colour (0xff6b6f76), juce::Colour (0xff141517), juce::Colour (0xff141517),
-        juce::Colour (0xff141517), juce::Colour (0xff6b6f76), juce::Colour (0xff8b8e94)
+        juce::Colour (0xffd9dadc), juce::Colour (0xff6b6f76), juce::Colour (0xff151618), juce::Colour (0xff141517),
+        juce::Colour (0xff141517), juce::Colour (0xff6b6f76), juce::Colour (0xff8b8e94),
+        juce::Colour (0xffb4b8be), juce::Colours::black.withAlpha (0.75f), juce::Colours::white.withAlpha (0.06f), juce::Colours::white.withAlpha (0.07f),
+        juce::Colour (0xff9d8fe0), juce::Colour (0xff84c7a8)
     };
     return f == Finish::Aluminium ? alu : graphite;
 }
@@ -144,13 +151,15 @@ inline void text (juce::Graphics& g, const juce::String& s, float x, float top, 
     g.drawText (s, juce::Rectangle<float> (x, top, w, f.getHeight()), juce::Justification (j.getOnlyHorizontalFlags() | juce::Justification::verticallyCentred), false);
 }
 
-// Engraved: a white 62 % line below and a black 12 % line above the letters.
+// Engraved: cut into the plate. Aluminium: a white 62 % line below, a black 12 % line above. Graphite (cut through the
+// anodising): a black 75 % line above, a faint white line below. c: the letters' colour (default: the finish's engrave).
 inline void engraved (juce::Graphics& g, const juce::String& s, float x, float top, float w, const juce::Font& f,
-                      juce::Justification j = juce::Justification::left, juce::Colour c = palette (Finish::Aluminium).engrave)
+                      juce::Justification j = juce::Justification::left, juce::Colour c = {}, Finish finish = Finish::Aluminium)
 {
-    g.setColour (juce::Colours::white.withAlpha (0.62f)); text (g, s, x, top + 1.0f, w, f, j);
-    g.setColour (juce::Colours::black.withAlpha (0.12f)); text (g, s, x, top - 1.0f, w, f, j);
-    g.setColour (c);                                      text (g, s, x, top, w, f, j);
+    const auto& p = palette (finish);
+    g.setColour (p.engraveBelow); text (g, s, x, top + 1.0f, w, f, j);
+    g.setColour (p.engraveAbove); text (g, s, x, top - 1.0f, w, f, j);
+    g.setColour (c.isTransparent() ? p.engrave : c); text (g, s, x, top, w, f, j);
 }
 
 // The fonts of the look.
@@ -159,9 +168,9 @@ inline juce::Font labelFont (float px = 13.0f) { return Type::barlow (px, 500); 
 inline juce::Font valueFont (float px) { return Type::mono (px, 500); }           // values
 inline juce::Font smallFont() { return Type::mono (9.5f); }                       // end labels, scale numbers
 
-inline void caption (juce::Graphics& g, const juce::String& s, float x, float top)
+inline void caption (juce::Graphics& g, const juce::String& s, float x, float top, Finish finish = Finish::Aluminium)
 {
-    engraved (g, s.toUpperCase(), x, top, 300.0f, captionFont());
+    engraved (g, s.toUpperCase(), x, top, 300.0f, captionFont(), juce::Justification::left, {}, finish);
 }
 
 // ---- shapes -------------------------------------------------------------------------------------------------------
@@ -219,8 +228,8 @@ inline void keyTrack (juce::Graphics& g, juce::Rectangle<float> r, Finish finish
 // An engraved divider: a dark line with a light one to its right.
 inline void seam (juce::Graphics& g, float x, float top, float height, Finish finish = Finish::Aluminium)
 {
-    g.setColour (palette (finish).seam);            g.fillRect (x, top, 1.0f, height);
-    g.setColour (juce::Colours::white.withAlpha (0.7f)); g.fillRect (x + 1.0f, top, 1.0f, height);
+    g.setColour (palette (finish).seam);      g.fillRect (x, top, 1.0f, height);
+    g.setColour (palette (finish).seamLight); g.fillRect (x + 1.0f, top, 1.0f, height);
 }
 
 // A 9 px screw head, lit from the top left, its slot at 35 degrees.
@@ -326,7 +335,7 @@ public:
     const Finish finish;
 
     static float ringRadius (int knob) { return (float) knob * 34.0f / 56.0f; }   // hover / drag / Spotlight ring
-    static float bodySize (int knob) { return knob == 72 ? 100.0f : knob == 56 ? 78.0f : 61.0f; }
+    static float bodySize (int knob) { return knob == 72 ? 100.0f : knob == 56 ? 78.0f : knob == 44 ? 61.0f : 50.0f; }   // 36 px: Graphite
 
     // ---- knobs: the body image (light from the top left, never turns) and a pointer drawn on top
     void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float startAngle, float endAngle, juce::Slider& s) override
@@ -337,14 +346,25 @@ public:
         const float body = bodySize (knob);
         auto bodyRect = juce::Rectangle<float> (body, body).withCentre (c);
         bodyRect.setPosition (std::floor (bodyRect.getX() + 0.5f), std::floor (bodyRect.getY() + 0.5f));   // whole px, as a browser places it
-        drawImage (g, knobImage (knob), bodyRect);
+        drawImage (g, knobImage (knob), bodyRect);   // ImageCache keeps the decoded image
 
-        const float face = (float) knob * 0.84f;
+        const bool alu = finish == Finish::Aluminium;
+        const float face = (float) knob * (alu ? 0.84f : 0.80f);
         const float angle = startAngle + pos * (endAngle - startAngle);
-        juce::Path ptr; ptr.addRoundedRectangle (-1.25f, -face * 0.5f + face * 0.10f, 2.5f, face * 0.30f, 1.25f);
+        const float pw = alu || knob >= 44 ? 2.5f : 2.0f;
+        juce::Path ptr; ptr.addRoundedRectangle (-pw * 0.5f, -face * 0.5f + face * (alu ? 0.10f : 0.08f), pw, face * 0.30f, pw * 0.5f);
         const auto rot = juce::AffineTransform::rotation (angle);
-        g.setColour (juce::Colours::white.withAlpha (0.55f));
-        g.fillPath (ptr, juce::AffineTransform::translation (0.0f, 1.0f).followedBy (rot).translated (c.x, c.y));
+        if (alu)
+        {   // a light edge below the pointer
+            g.setColour (juce::Colours::white.withAlpha (0.55f));
+            g.fillPath (ptr, juce::AffineTransform::translation (0.0f, 1.0f).followedBy (rot).translated (c.x, c.y));
+        }
+        else
+        {   // graphite: a soft dark edge all round the pointer
+            juce::Path placed (ptr);
+            placed.applyTransform (rot.translated (c.x, c.y));
+            glow (g, placed, juce::Colours::black.withAlpha (0.6f), 2);
+        }
         const auto pc = s.getProperties().contains (kPointer) ? juce::Colour ((juce::uint32) (juce::int64) s.getProperties()[kPointer]) : p.pointer;
         g.setColour (pc);
         g.fillPath (ptr, rot.translated (c.x, c.y));
@@ -624,10 +644,11 @@ public:
     }
 
 private:
-    const juce::Image& knobImage (int knob)
+    // The knob bodies of this finish (loaded on first use, so a plug-in carries only its own finish's images).
+    juce::Image knobImage (int knob) const
     {
-        static const juce::Image k72 = image ("knob-72@2x.png"), k56 = image ("knob-56@2x.png"), k44 = image ("knob-44@2x.png");
-        return knob == 72 ? k72 : knob == 56 ? k56 : k44;
+        const juce::String name = juce::String (finish == Finish::Aluminium ? "knob-" : "gknob-") + juce::String (knob) + "@2x.png";
+        return image (name.toRawUTF8());
     }
 };
 } // namespace lvrs
