@@ -130,7 +130,7 @@ D = [
     ['K33', 'One light for every part: a photographed studio (Poly Haven Studio Small 09, CC0) at 1.4, the sun key at 6.5 from the top left, a weak low raking light (1.5, 18 degrees), AgX Medium High Contrast. Plate brightness matched to today\'s Splinter (about 39/40/44).', 'George: it\'s locked I\'d say'],
     ['K34', 'Knob edge: the top chamfer diamond-cut bright, a real lit ring in place of the drawn one (every knob).', 'George: it\'s locked I\'d say'],
     ['K35', 'Assets render at 4x and scale down to 2x and 1x in linear light, then a light sharpen (render/kit/post.py).', 'George: it\'s locked I\'d say'],
-    ['K36', 'One code layer over the whole window, the same in every plug-in: a soft light falloff (8 % lighter top left, 6 % darker bottom right) and a 1.2 % fine grain. Replaces K16.', 'George: it\'s locked I\'d say'],
+    ['K36', 'One code layer over the whole window, the same in every graphite plug-in (Lilt left out, 14 Dec): a soft light falloff (8 % lighter top left, 6 % darker bottom right) and a 1.2 % fine grain. Replaces K16.', 'George: it\'s locked I\'d say'],
     ['S9', 'Lilt\'s feel grid is a mint VFD: smoky black, mint lines and words, a VFD glow and fine mesh; dots keep early and late colours.', 'George: all looks great'],
     ['S8', 'Scatter\'s cloud is an OLED: true black, the same glass, a soft glow, colour a touch richer (bench preset B).', 'George: all very subtle, no strong opinion; Claude\'s call'],
     ['S7', 'Lilt\'s VFD glows mint (#84c7a8, already in the palette); the feel grid\'s dots keep early blue and late ochre.', 'George: mint it is'],
