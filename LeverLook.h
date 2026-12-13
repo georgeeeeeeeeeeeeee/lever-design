@@ -28,6 +28,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
+#include <cstring>
 #include <array>
 #include <map>
 
@@ -228,6 +229,115 @@ public:
 private:
     juce::Image img;
     float alpha;
+};
+
+// ---- display types (phase 5, the hero screens; wiki/screens.md) -----------------------------------------------
+// The degraded LCD (Splinter, S6): the live content is drawn into an image, then shown with ghosting (the last frames
+// fade instead of vanishing), a slow sideways shimmer through 2 px rows, a band that rolls down the screen pushed a
+// little further, a one-frame tear now and then, a faint pixel grid and a slight flicker. Tuned by George on the LCD
+// bench (two seconds of the real buffer view): between presets A and B. Values are per the bench (its frames at 30 a
+// second); ghost is the share of the panel kept from one 1/30 s frame to the next.
+//   lcd.advance (dt)   once per frame from the plug-in's timer (moves time, decides tears)
+//   lcd.paint (g, area, [&] (juce::Graphics& c) { ...draw the content... })   in the content's paint
+class LcdFx
+{
+public:
+    struct Settings { float ghost = 0.45f, wobble = 0.5f, roll = 0.38f, tear = 0.1f, grid = 0.04f, flicker = 0.015f; int pitch = 2; };
+    Settings s;
+
+    void advance (double dt)
+    {
+        t += dt; fresh = true;
+        tearLeft -= dt;
+        if (tearLeft <= 0.0 && s.tear > 0.0f && rng.nextFloat() < s.tear * (float) dt)
+        {
+            tearLeft = 1.0 / 30.0;   // one bench frame
+            tearH = 6.0f + rng.nextFloat() * 15.0f;
+            tearDx = (rng.nextBool() ? -1.0f : 1.0f) * (3.0f + rng.nextFloat() * 5.0f) * (0.5f + s.wobble);
+            tearY = -1.0f;   // placed on the next paint, when the height is known
+        }
+    }
+
+    template <typename Draw>
+    void paint (juce::Graphics& g, juce::Rectangle<int> area, float radius, Draw&& draw)
+    {
+        const float k = g.getInternalContext().getPhysicalPixelScaleFactor();
+        const int w = juce::roundToInt ((float) area.getWidth() * k), h = juce::roundToInt ((float) area.getHeight() * k);
+        if (w <= 0 || h <= 0) return;
+        if (frame.getWidth() != w || frame.getHeight() != h)
+        {
+            frame = juce::Image (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+            acc = juce::Image (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+            out = juce::Image (juce::Image::ARGB, w, h, true);
+            fresh = true;
+        }
+        if (fresh)
+        {   // a new frame: the content, then onto the panel (what's there fades by the ghost share for the time passed)
+            frame.clear (frame.getBounds());
+            { juce::Graphics fg (frame); fg.addTransform (juce::AffineTransform::scale (k)); draw (fg); }
+            const float keep = s.ghost <= 0.0f ? 0.0f : std::pow (s.ghost, (float) juce::jlimit (0.0, 1.0, (t - lastT) * 30.0));
+            lastT = t;
+            if (keep <= 0.0f) acc.clear (acc.getBounds()); else acc.multiplyAllAlphas (keep);
+            { juce::Graphics ag (acc); ag.drawImageAt (frame, 0, 0); }
+            shift (w, h, k);
+            fresh = false;
+        }
+        juce::Graphics::ScopedSaveState ss (g);
+        juce::Path clip; clip.addRoundedRectangle (area.toFloat(), radius);
+        g.reduceClipRegion (clip);
+        g.setOpacity (1.0f - s.flicker * (0.5f + 0.5f * noise ((float) t * 9.0f)));
+        g.drawImage (out, area.toFloat(), juce::RectanglePlacement::stretchToFit);
+        if (s.grid > 0.0f)
+        {   // 1 px dark lines (at the screen's own pixels) every `pitch` UI px
+            const int n = juce::jmax (2, juce::roundToInt ((float) s.pitch * k));
+            if (tile.getWidth() != n)
+            {
+                tile = juce::Image (juce::Image::ARGB, n, n, true);
+                juce::Graphics tg (tile); tg.setColour (juce::Colours::black);
+                tg.fillRect (0, n - 1, n, 1); tg.fillRect (n - 1, 0, 1, n - 1);
+            }
+            juce::FillType ft (tile, juce::AffineTransform::scale (1.0f / k).translated ((float) area.getX(), (float) area.getY()));
+            ft.setOpacity (juce::jmin (1.0f, s.grid * 4.0f));
+            g.setOpacity (1.0f);
+            g.setFillType (ft);
+            g.fillRect (area);
+        }
+    }
+
+private:
+    // the rows of the panel, each pushed sideways (whole screen pixels), into the image that's shown
+    void shift (int w, int h, float k)
+    {
+        const float H = (float) h / k;   // UI px
+        if (tearLeft > 0.0 && tearY < 0.0f) tearY = rng.nextFloat() * (H - tearH);
+        const float rollY = (float) (std::fmod (t * 0.18, 1.4) - 0.2) * H;
+        juce::Image::BitmapData src (acc, juce::Image::BitmapData::readOnly), dst (out, juce::Image::BitmapData::writeOnly);
+        for (int py = 0; py < h; ++py)
+        {
+            const float y = std::floor ((float) py / k / 2.0f) * 2.0f;   // 2 UI px rows, as on the bench
+            float dx = s.wobble * 0.5f * noise (y * 0.024f + (float) t * 1.3f) * (0.6f + 0.4f * noise ((float) t * 0.4f + 9.0f));
+            const float d = std::abs (y - rollY) / 20.0f;
+            if (d < 1.0f) dx += s.roll * 2.5f * (1.0f - d * d);
+            if (tearLeft > 0.0 && y >= tearY && y < tearY + tearH) dx += tearDx;
+            const int off = juce::roundToInt (dx * k);
+            auto* o = dst.getLinePointer (py); auto* i = src.getLinePointer (py);
+            const int ps = dst.pixelStride;
+            std::memset (o, 0, (size_t) (w * ps));
+            const int from = std::max (0, -off), to = std::min (w, w - off);
+            if (to > from) std::memcpy (o + (from + off) * ps, i + from * src.pixelStride, (size_t) ((to - from) * ps));
+        }
+    }
+    static float hash (int i) { const float x = std::sin ((float) i * 127.1f) * 43758.5453f; return x - std::floor (x); }
+    static float noise (float x)
+    {
+        const int i = (int) std::floor (x); const float f = x - (float) i, sm = f * f * (3.0f - 2.0f * f);
+        return (hash (i) * (1.0f - sm) + hash (i + 1) * sm) * 2.0f - 1.0f;
+    }
+    juce::Image frame, acc, out, tile;
+    double t = 0.0, lastT = 0.0, tearLeft = 0.0;
+    float tearY = -1.0f, tearH = 0.0f, tearDx = 0.0f;
+    bool fresh = true;
+    juce::Random rng;
 };
 
 // ---- the surface layer (K36): one pass over the whole window, the same in every plug-in -------------------------
