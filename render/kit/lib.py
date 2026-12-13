@@ -38,7 +38,7 @@ def scene(size=120, samples=128, px=PX, height=None):
     s = bpy.context.scene
     _light(s)
     bpy.ops.object.camera_add(location=(0, 0, 300))
-    cam = bpy.context.object; cam.data.type = 'ORTHO'; cam.data.ortho_scale = size; s.camera = cam
+    cam = bpy.context.object; cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(size, height or size); s.camera = cam   # Blender fits the scale to the longer side
     s.render.engine = 'CYCLES'
     s.cycles.samples = samples; s.cycles.use_denoising = True
     try:

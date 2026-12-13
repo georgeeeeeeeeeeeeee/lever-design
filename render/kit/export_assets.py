@@ -50,10 +50,12 @@ if 'plate' in which:
     tmp = os.path.join(out, '_plate.png'); lib.render(tmp); save2x(tmp, 'plate-graphite@2x.png', False)
 
 if 'rails' in which:
-    DARK = dict(lib.GRAPHITE, base=(0.018, 0.019, 0.021), rough=0.55)   # as rails.py (K10 = version c)
+    # K10 (rails.py version c): a dark flush rail, polished chamfers along its long edges. Rendered a little wider than
+    # 18 px with the rail centred, then cropped to 18, so the chamfers sit inside the image and catch the light.
+    DARK = dict(lib.GRAPHITE, base=(0.016, 0.017, 0.019), rough=0.46)
     lib.scene(size=18, height=800, px=SS, samples=64)
     r = lib.box('rail', 0, 0, 18, 900, -4, 0, lib.blasted('rail', DARK))
-    r.data.materials.append(lib.polished('edge'))
-    b = r.modifiers.new('bevel', 'BEVEL'); b.width = 0.9; b.segments = 1; b.material = 1
+    r.data.materials.append(lib.polished('edge', base=(0.30, 0.31, 0.33), rough=0.2))
+    b = r.modifiers.new('bevel', 'BEVEL'); b.width = 0.9; b.segments = 2; b.material = 1; b.limit_method = 'ANGLE'
     tmp = os.path.join(out, '_rail.png'); lib.render(tmp); save2x(tmp, 'rail-left@2x.png', False)
     import shutil; shutil.copy(os.path.join(out, 'rail-left@2x.png'), os.path.join(out, 'rail-right@2x.png'))   # same light on both sides
