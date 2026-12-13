@@ -96,8 +96,8 @@ P = [
              d='<p class="pick">Done: George preferred the tuned kit build (13 Dec) and locked the tuning, K33-K37. Today\'s on top, the locked kit with its code layer below.</p>' + sheet('a-panel') + 'Script: render/kit/assemble_buffer.py; tuning renders in render/out/tune/.', c='you prefer it to today\'s, side by side'),
         dict(id='a-light', s='done', t='One light rig shared by every part', d='<p class="pick">Every locked part re-rendered under the locked studio light (K33), the reference for the agreed look: render/out/locked/ (render/kit/rerender_locked.sh). Check: python3 checks/kit_locked.py</p>' + sheet('a-light'), c='every part renders with the same light file; shadows all fall bottom right')]),
     dict(n='Phase 4 · Into the plug-ins', m='LeverLook draws the kit\'s images instead of its CSS-style gradients.', items=[
-        dict(id='i-look', s='todo', t='LeverLook uses filmstrip knobs, sliced keys and windows, rendered plate pieces', c='drift.sh passes; Lilt\'s snapshots change only where the kit replaced a part'),
-        dict(id='i-splinter', s='todo', t='Splinter in the kit', c='Splinter matches its target layout; you OK it in Live'),
+        dict(id='i-look', s='prog', d='<p class="pick">Started 13 Dec: knob bodies (one image per size, pointer in code: same look as a filmstrip at a fraction of the renders), the plate and the rails are now kit renders (render/kit/export_assets.py), and SurfaceLayer adds the falloff and grain (K36). Keys, switches and lamps followed (lvrs::Kit, 9-slice), then display windows, the screens (housing + LCD backing rendered at size) and GlassLayer (S5: rim and top sheen). Still code: the LCD\'s degraded effects and pixel grid.</p>', t='LeverLook uses filmstrip knobs, sliced keys and windows, rendered plate pieces', c='drift.sh passes; Lilt\'s snapshots change only where the kit replaced a part'),
+        dict(id='i-splinter', s='done', t='Splinter in the kit', d='<p class="pick">Installed (13 Dec): new knobs, plate, rails, surface layer, then keys, switches, lamps, display windows and screens; layout unchanged (checks/target.sh shifts as before). George: all OK (13 Dec). Now (200 %):</p>' + sheet('i-splinter'), c='Splinter matches its target layout; you OK it in Live'),
         dict(id='i-scatter', s='todo', t='Scatter in the kit', c='as Splinter'),
         dict(id='i-lilt', s='todo', t='Lilt in the kit (aluminium)', d=kit['later'], c='Lilt matches its target; you OK it in Live')]),
     dict(n='Phase 5 · Each plug-in\'s hero', m='The one thing per plug-in that must stay itself, given real design attention. Its own prompt, later.', items=[
@@ -115,7 +115,8 @@ D = [
     ['S1', 'Screens: four layers (baked bezel, baked backing, live content in code, a baked glass-only overlay); two or three display types built the same way, each instrument picks one.', 'George\'s notes'],
     ['S2', 'Accents always come from the shared palette: a VFD\'s cyan is our cyan.', 'George'],
     ['S3', 'The same glass reflection on every instrument: same light, same highlight shape, same corner.', 'George'],
-    ['S4', 'Glass reflection for every screen: a, a soft studio light over the top-left corner (render/kit/screen.py, version a). Splinter is a degraded LCD, the first display type.', 'George: A it is'],
+    ['S5', 'Screen glass (replaces S4): no light shape over the content. A rim where the glass meets the bezel and a soft sheen along the top edge only, fading out in the first ~12 px; the same on every screen.', 'George: the reflection on the screen looks awful; go with a'],
+    ['S4', 'Glass reflection for every screen: a, a soft studio light over the top-left corner (render/kit/screen.py, version a). Splinter is a degraded LCD, the first display type.', 'George: A it is', 1],
     ['K9', 'Screw: a, countersunk and flush, hex socket, black.', 'George: I like the first screws'],
     ['K10', 'Side rails: c, flush with the plate, a seam between them, a polished edge at the seam.', 'George: side rails decision is c'],
     ['K11', 'Logo: d, pressed 1.5 px into the plate with chamfered edges.', 'George: I like the first new logo'],
