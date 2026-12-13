@@ -103,7 +103,8 @@ inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangl
 // Draw a 2x image stretched over r keeping its corners: a 9-slice, the corner squares `inset` px (at 1x) wide.
 // The nine pieces are cut into images of their own once per image and inset. Known gap (13 Dec): drawn into a
 // juce::Image (Splinter's cached static layer) a 9-slice came out blank while whole images drew; cause not found, so
-// draw 9-slices in a live paint.
+// draw 9-slices in a live paint. 14 Dec: the same with a large whole image (Scatter's 1624 x 656 screen came out
+// blank in its cache while the plate drew), so draw Kit::screen live too.
 inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r, float inset)
 {
     if (! img.isValid()) return;
@@ -338,6 +339,81 @@ private:
     float tearY = -1.0f, tearH = 0.0f, tearDx = 0.0f;
     bool fresh = true;
     juce::Random rng;
+};
+
+// The OLED (Scatter's cloud, S8): true black, the content's colours a little richer, a soft glow under everything
+// lit (a blurred copy drawn beneath, as screens.md says), a very faint pixel grid. No trail: an OLED holds nothing.
+// Claude's call after the OLED bench (George: "all very subtle, I don't really have a strong opinion"): preset B.
+//   oled.paint (g, area, radius, [&] (juce::Graphics& c) { ...draw the content... })   in the content's paint
+class OledFx
+{
+public:
+    struct Settings { float bloom = 0.4f, radius = 6.0f, vivid = 1.15f, lift = 0.0f, grid = 0.015f; };
+    Settings s;
+
+    template <typename Draw>
+    void paint (juce::Graphics& g, juce::Rectangle<int> area, float corner, Draw&& draw)
+    {
+        const float k = g.getInternalContext().getPhysicalPixelScaleFactor();
+        const int w = juce::roundToInt ((float) area.getWidth() * k), h = juce::roundToInt ((float) area.getHeight() * k);
+        if (w <= 0 || h <= 0) return;
+        if (frame.getWidth() != w || frame.getHeight() != h) frame = juce::Image (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+        frame.clear (frame.getBounds());
+        { juce::Graphics fg (frame); fg.addTransform (juce::AffineTransform::scale (k)); draw (fg); }
+        if (! juce::approximatelyEqual (s.vivid, 1.0f)) saturate (frame, s.vivid);
+
+        juce::Graphics::ScopedSaveState ss (g);
+        juce::Path clip; clip.addRoundedRectangle (area.toFloat(), corner);
+        g.reduceClipRegion (clip);
+        if (s.lift > 0.0f) { g.setColour (juce::Colours::white.withAlpha (s.lift)); g.fillRect (area); }
+        if (s.bloom > 0.0f)
+        {   // the glow: the frame shrunk by about the glow's size, drawn back stretched (smooth), beneath the content
+            const int f = juce::jmax (2, juce::roundToInt (s.radius * k * 0.75f));
+            const int sw = juce::jmax (1, w / f), sh = juce::jmax (1, h / f);
+            if (small.getWidth() != sw || small.getHeight() != sh) small = juce::Image (juce::Image::ARGB, sw, sh, true, juce::SoftwareImageType());
+            small.clear (small.getBounds());
+            { juce::Graphics sg (small); sg.setImageResamplingQuality (juce::Graphics::highResamplingQuality); sg.drawImage (frame, { 0.0f, 0.0f, (float) sw, (float) sh }); }
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.setOpacity (juce::jmin (1.0f, s.bloom * 1.6f));
+            g.drawImage (small, area.toFloat(), juce::RectanglePlacement::stretchToFit);
+            g.setOpacity (1.0f);
+        }
+        g.drawImage (frame, area.toFloat(), juce::RectanglePlacement::stretchToFit);
+        if (s.grid > 0.0f)
+        {
+            const int n = juce::jmax (2, juce::roundToInt (2.0f * k));
+            if (tile.getWidth() != n)
+            {
+                tile = juce::Image (juce::Image::ARGB, n, n, true);
+                juce::Graphics tg (tile); tg.setColour (juce::Colours::black);
+                tg.fillRect (0, n - 1, n, 1); tg.fillRect (n - 1, 0, 1, n - 1);
+            }
+            juce::FillType ft (tile, juce::AffineTransform::scale (1.0f / k).translated ((float) area.getX(), (float) area.getY()));
+            ft.setOpacity (juce::jmin (1.0f, s.grid * 4.0f));
+            g.setFillType (ft);
+            g.fillRect (area);
+        }
+    }
+
+private:
+    static void saturate (juce::Image& img, float amount)
+    {
+        juce::Image::BitmapData d (img, juce::Image::BitmapData::readWrite);
+        for (int y = 0; y < d.height; ++y)
+        {
+            auto* p = reinterpret_cast<juce::PixelARGB*> (d.getLinePointer (y));
+            for (int x = 0; x < d.width; ++x, ++p)
+            {
+                const int a = p->getAlpha();
+                if (a == 0) continue;
+                const float r = p->getRed(), gg = p->getGreen(), b = p->getBlue();
+                const float l = 0.2126f * r + 0.7152f * gg + 0.0722f * b;
+                const auto c = [&] (float v) { return (juce::uint8) juce::jlimit (0, a, juce::roundToInt (l + (v - l) * amount)); };
+                p->setARGB ((juce::uint8) a, c (r), c (gg), c (b));
+            }
+        }
+    }
+    juce::Image frame, small, tile;
 };
 
 // ---- the surface layer (K36): one pass over the whole window, the same in every plug-in -------------------------
