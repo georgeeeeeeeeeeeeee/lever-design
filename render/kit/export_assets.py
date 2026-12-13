@@ -115,7 +115,7 @@ if 'lamps' in which:
 if 'displays' in which:
     transparent(126, 34)
     cat = lib.box('catcher', 0, 0, 300, 200, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
-    lib.cut_with(cat, lib.prism('win', lib.rrect(120, 28, 3), -1.0, 2.0))
+    lib.cut_with(cat, lib.prism('win', lib.rrect(120, 28, 3), -1.6, 2.0))   # below the glass top: level with it, the two fought and the glass came out half transparent
     b = cat.modifiers.new('bevel', 'BEVEL'); b.width = 0.3; b.segments = 2; b.limit_method = 'ANGLE'
     lib.prism('glass', lib.rrect(122, 30, 3), -3, -1.0, lib.paint('glass', (0.004, 0.004, 0.005), 0.06))
     tmp = os.path.join(out, '_disp.png'); lib.render(tmp); save2x(tmp, 'gdisplay@2x.png', True)
@@ -141,7 +141,7 @@ if 'screens' in which:
         # S4's shape at its own size in the top-left corner (scaled down only for a screen smaller than its 240 x 110):
         # scaled up with the 796 px buffer it became a blob over the readout and waveform
         k = min(1.0, W / 240.0, H / 110.0)
-        em = lib.prism('soft', lib.rrect(170 * k, 90 * k, 40 * k, -W / 2 + 20 * k, H / 2 - 5 * k)   # screen.py a: centred 20 in from the left edge, 5 down, 200, 200.1,
+        em = lib.prism('soft', lib.rrect(170 * k, 90 * k, 40 * k, -W / 2 + 20 * k, H / 2 - 5 * k), 200, 200.1,   # screen.py a: centred 20 in from the left edge, 5 down
                        lib.emissive('soft', (1, 1, 1.02), 2.0, base=(0, 0, 0)))
         em.visible_camera = False; em.visible_shadow = False; em.visible_diffuse = False; em.visible_transmission = False
         sc = bpy.context.scene; sc.cycles.film_transparent_glass = True

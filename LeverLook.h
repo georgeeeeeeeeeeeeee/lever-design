@@ -28,6 +28,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
+#include <array>
 #include <map>
 
 namespace lvrs
@@ -98,26 +99,34 @@ inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangl
     g.drawImage (img, r, juce::RectanglePlacement::stretchToFit);
 }
 
-// A copy of img in plain memory. The 9-slice draws clipped views of an image, and a clipped view of a native (Core
-// Graphics) image draws nothing into a software image, which is where a plug-in's cached static layer is painted.
-inline juce::Image software (const juce::Image& img) { return juce::SoftwareImageType().convert (img); }
-
 // Draw a 2x image stretched over r keeping its corners: a 9-slice, the corner squares `inset` px (at 1x) wide.
-// Each piece is a clipped view of the same pixels (no copy) drawn at float positions; give it a software() image.
+// The nine pieces are cut into images of their own once per image and inset: drawn as clipped views of one image they
+// came out blank in a software image (where a plug-in's cached static layer is painted), whole images draw anywhere.
 inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r, float inset)
 {
     if (! img.isValid()) return;
     const int iw = img.getWidth(), ih = img.getHeight(), s = juce::roundToInt (inset * 2.0f);
     const int sx[4] = { 0, s, iw - s, iw }, sy[4] = { 0, s, ih - s, ih };
+    static std::map<std::pair<const void*, int>, std::array<juce::Image, 9>> cut;
+    auto& pieces = cut[{ img.getPixelData().get(), s }];
+    if (! pieces[0].isValid())
+        for (int j = 0; j < 3; ++j)
+            for (int i = 0; i < 3; ++i)
+            {
+                const int w = std::max (1, sx[i + 1] - sx[i]), h = std::max (1, sy[j + 1] - sy[j]);
+                juce::Image piece (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+                juce::Graphics pg (piece);
+                pg.drawImageAt (img, -sx[i], -sy[j]);
+                pieces[(size_t) (j * 3 + i)] = piece;
+            }
     const float dx[4] = { r.getX(), r.getX() + inset, r.getRight() - inset, r.getRight() };
     const float dy[4] = { r.getY(), r.getY() + inset, r.getBottom() - inset, r.getBottom() };
     juce::Graphics::ScopedSaveState ss (g);
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
     for (int j = 0; j < 3; ++j)
         for (int i = 0; i < 3; ++i)
-            if (sx[i + 1] > sx[i] && sy[j + 1] > sy[j] && dx[i + 1] > dx[i] && dy[j + 1] > dy[j])
-                g.drawImage (img.getClippedImage ({ sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j] }),
-                             { dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j] }, juce::RectanglePlacement::stretchToFit);
+            if (dx[i + 1] > dx[i] && dy[j + 1] > dy[j])
+                g.drawImage (pieces[(size_t) (j * 3 + i)], { dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j] }, juce::RectanglePlacement::stretchToFit);
 }
 
 // The kit's keys, switches and lamps (Graphite, render/kit/export_assets.py). Each image carries a 3 px margin round
@@ -127,7 +136,7 @@ struct Kit
     static constexpr float margin = 3.0f;
     static void key (juce::Graphics& g, juce::Rectangle<float> r, bool pressed)
     {
-        static const juce::Image up = software (image ("gkey-up@2x.png")), down = software (image ("gkey-down@2x.png"));
+        static const juce::Image up = image ("gkey-up@2x.png"), down = image ("gkey-down@2x.png");
         drawNine (g, pressed ? down : up, r.expanded (margin), margin + 4.0f);
     }
     static void track (juce::Graphics& g, juce::Rectangle<float> r)            // r: the switch's whole rectangle
@@ -140,7 +149,7 @@ struct Kit
     }
     static void display (juce::Graphics& g, juce::Rectangle<float> r)          // a display window (K21); words and chevron are code
     {
-        static const juce::Image img = software (image ("gdisplay@2x.png"));
+        static const juce::Image img = image ("gdisplay@2x.png");
         drawNine (g, img, r.expanded (margin), margin + 3.0f);
     }
     // A screen well rendered at its real size (gscreen-W-H@2x.png, screens.md layers 1-2: housing and LCD backing).
@@ -173,10 +182,10 @@ private:
         const int hs[] = { 24, 26, 28, 30 };
         int best = 24;
         for (int v : hs) if (std::abs ((float) v - h) < std::abs ((float) best - h)) best = v;
-        static std::map<juce::String, juce::Image> cache;      // software copies, made once
+        static std::map<juce::String, juce::Image> cache;
         const auto name = juce::String (stem) + juce::String (best) + "@2x.png";
         auto& img = cache[name];
-        if (! img.isValid()) img = software (image (name.toRawUTF8()));
+        if (! img.isValid()) img = image (name.toRawUTF8());
         return img;
     }
 };
