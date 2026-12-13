@@ -16,6 +16,7 @@ want['K38 bright aluminium plate'] = r"ALU_PLATE_EV = 2\.6"
 src = src + exp
 # K39 (14 Dec 2026): white paint in the aluminium knobs' pointers (Swing keeps ochre, set by Lilt)
 src = src + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'LeverLook.h')).read()
+want['S6 LCD settings'] = r"float ghost = 0\.45f, wobble = 0\.5f, roll = 0\.38f, tear = 0\.1f, grid = 0\.04f, flicker = 0\.015f; int pitch = 2;"
 want['K39 white pointer on aluminium'] = r"0xffeeeeea\) /\* pointer: white paint"
 bad = [k for k, rx in want.items() if not re.search(rx, src)]
 for k in want: print(('FAIL ' if k in bad else 'PASS ') + k)
