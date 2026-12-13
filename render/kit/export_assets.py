@@ -8,7 +8,7 @@ Rendered at 4x (4 render px per UI px), scaled down to @2x in linear light with 
                             (corner 7 px at 1x); down = pressed, lower and darker (the selected one)
   gtrack-H / gslider-H@2x   the switch (K20) at H = 24, 26, 28, 30: the sunk round-ended channel 120 wide, and the raised
                             slider (H - 4 high) on its own, 3 px margin; 3-slice (caps H/2 + 3 and (H-4)/2 + 3 at 1x)
-  glamp-off/on@2x.png       the pinhole lamp (K19) in a key top, 4 px hole, 10 px frame (the glow stays code)
+  glamp-off/on@2x.png       the pinhole lamp (K19) in a key top, 5.5 px hole, 10 px frame (the glow stays code)
 
     blender -b -P render/kit/export_assets.py -- render/out/assets [knobs plate rails]
 """
@@ -97,10 +97,10 @@ if 'switches' in which:
 
 if 'lamps' in which:
     for name, lit in (('glamp-off@2x.png', False), ('glamp-on@2x.png', True)):
-        transparent(10, 10)
+        transparent(10, 10)   # a 5.5 px hole: at UI size the kit's 2.4 px pinhole read as a speck, and a lamp is state
         top = lib.box('keytop', 0, 0, 40, 40, -4, 0, lib.blasted('plate', lib.KEY_MAT)); top.is_shadow_catcher = True
-        lib.cut_with(top, lib.prism('hole', lib.rrect(4, 4, 2), -8, 1))
+        lib.cut_with(top, lib.prism('hole', lib.rrect(5.5, 5.5, 2.75), -8, 1))
         b = top.modifiers.new('chamfer', 'BEVEL'); b.width = 0.3; b.segments = 2; b.limit_method = 'ANGLE'
-        mat = lib.emissive('lit', (0.85, 0.24, 0.0), 0.45, base=(0.02, 0.01, 0.0)) if lit else lib.paint('frost', (0.05, 0.045, 0.04), 0.8)
-        lib.box('diff', 0, 0, 6, 6, -2.0, -1.2, mat)
+        mat = lib.emissive('lit', (0.85, 0.30, 0.02), 1.1, base=(0.05, 0.02, 0.0)) if lit else lib.paint('frost', (0.05, 0.045, 0.04), 0.8)
+        lib.box('diff', 0, 0, 8, 8, -1.6, -0.9, mat)
         tmp = os.path.join(out, '_lamp.png'); lib.render(tmp); save2x(tmp, name, True)
