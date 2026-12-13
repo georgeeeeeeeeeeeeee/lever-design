@@ -17,6 +17,11 @@
 - 2026-12-12 Graphite materials added from George's Scatter design: gknob-36/44/56/72, plate-graphite (Scatter-sized), rail-left/right, tools/gen_graphite.py (output path now next to itself). Fonts in the delivery were byte-identical to ours. LeverLook.h unchanged so far (Graphite tokens come with the Scatter build).
 - 2026-12-12 Made from Lilt (George's suggestion 1). Moved LeverLook.h, assets (fonts, ui, aperture), gen_assets.py (now writes next to itself); added cmake/LeverDesign.cmake, checks/drift.sh, wiki with D1-D4 and the craft rules. Lilt now includes from here (its copies removed). Checked: Lilt's stopped snapshot is identical to before the move (0.0 mean difference), playing/Spotlight differ only by humaniser dots (0.12/0.06); lilt checks/run.sh all pass (pluginval 10 VST3+AU, auval, state compatibility); installed. Also changed: LeverLook.h header now says "include, never copy"; lilt/design pages point at ../../lever-design/assets. usage: see the end line in lilt's log for this task.
 
+## 2026-12-13 Screen glass S5 (replaces S4)
+- George: "the reflection on the screen looks awful", chose option a. export_assets.py glass pass: wider glass bevel (rim), room x3 for this pass only, a gradient emitter strip along the top edge (~12 px sheen); no shape over content. S4 struck, S5 in decisions.md and on the board; lib.REFLECTION updated.
+- Splinter rebuilt: tests pass, auval passes, installed; snapshot: corner blob gone, soft top sheen.
+- Also changed: render/kit/screen.py left as the S4 study. Used: 5-hour +2.0%, 7-day +0.0% over 6 min .
+
 ## 2026-12-13 Phase 4: Splinter's display windows and screens from the kit
 - export_assets.py: gdisplay (K21 9-slice), gscreen-W-H + -glass (796x316, 220x110; LCD a little darker; S4 light at screen.py's size and place, glass roughness 0.12). LeverLook.h: Kit::display, Kit::screen, GlassLayer (35 %); drawNine cuts pieces once. LeverDesign.cmake embeds gdisplay + gscreen-*.
 - Bugs met: export syntax slip (mine); the window cut level with the glass made it half transparent; a 9-slice drawn into Splinter's cached static layer came out blank (cause not found after four tries; help line now drawn live, noted in LeverLook.h).
