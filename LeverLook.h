@@ -100,8 +100,9 @@ inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangl
 }
 
 // Draw a 2x image stretched over r keeping its corners: a 9-slice, the corner squares `inset` px (at 1x) wide.
-// The nine pieces are cut into images of their own once per image and inset: drawn as clipped views of one image they
-// came out blank in a software image (where a plug-in's cached static layer is painted), whole images draw anywhere.
+// The nine pieces are cut into images of their own once per image and inset. Known gap (13 Dec): drawn into a
+// juce::Image (Splinter's cached static layer) a 9-slice came out blank while whole images drew; cause not found, so
+// draw 9-slices in a live paint.
 inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r, float inset)
 {
     if (! img.isValid()) return;
@@ -114,7 +115,7 @@ inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle
             for (int i = 0; i < 3; ++i)
             {
                 const int w = std::max (1, sx[i + 1] - sx[i]), h = std::max (1, sy[j + 1] - sy[j]);
-                juce::Image piece (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+                juce::Image piece (juce::Image::ARGB, w, h, true);
                 juce::Graphics pg (piece);
                 pg.drawImageAt (img, -sx[i], -sy[j]);
                 pieces[(size_t) (j * 3 + i)] = piece;
