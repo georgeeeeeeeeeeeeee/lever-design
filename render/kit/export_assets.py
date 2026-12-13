@@ -4,6 +4,11 @@ Rendered at 4x (4 render px per UI px), scaled down to @2x in linear light with 
                             frame = LeverLook::bodySize (50/61/78/100 px), the 72 taller (K14)
   plate-graphite@2x.png     the plate, 1224 x 800, even (the falloff is the code layer, K36)
   rail-left/right@2x.png    the flush rail with its polished chamfer (K10), 18 x 800
+  gkey-up/down@2x.png       the pocket key (K15) 60 x 30 in its 1 px pocket, 3 px transparent margin (shadow), for 9-slice
+                            (corner 7 px at 1x); down = pressed, lower and darker (the selected one)
+  gtrack-H / gslider-H@2x   the switch (K20) at H = 24, 26, 28, 30: the sunk round-ended channel 120 wide, and the raised
+                            slider (H - 4 high) on its own, 3 px margin; 3-slice (caps H/2 + 3 and (H-4)/2 + 3 at 1x)
+  glamp-off/on@2x.png       the pinhole lamp (K19) in a key top, 4 px hole, 10 px frame (the glow stays code)
 
     blender -b -P render/kit/export_assets.py -- render/out/assets [knobs plate rails]
 """
@@ -59,3 +64,43 @@ if 'rails' in which:
     b = r.modifiers.new('bevel', 'BEVEL'); b.width = 0.9; b.segments = 2; b.material = 1; b.limit_method = 'ANGLE'
     tmp = os.path.join(out, '_rail.png'); lib.render(tmp); save2x(tmp, 'rail-left@2x.png', False)
     import shutil; shutil.copy(os.path.join(out, 'rail-left@2x.png'), os.path.join(out, 'rail-right@2x.png'))   # same light on both sides
+
+
+def transparent(size, height):
+    sc = lib.scene(size=size, height=height, px=SS, samples=128); sc.render.film_transparent = True
+    return sc
+
+
+FLOOR = lambda: lib.paint('floor', (0.004, 0.004, 0.0045), 0.9)
+
+if 'keys' in which:
+    for name, pressed in (('gkey-up@2x.png', False), ('gkey-down@2x.png', True)):
+        transparent(66, 36)
+        cat = lib.box('catcher', 0, 0, 200, 200, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
+        lib.box('floor', 0, 0, 70, 40, -6, -2.4, FLOOR())
+        lib.pocket_key(cat, 'key', 60, 30, 0, 0, pressed=pressed)
+        tmp = os.path.join(out, '_key.png'); lib.render(tmp); save2x(tmp, name, True)
+
+if 'switches' in which:
+    for H in (24, 26, 28, 30):
+        transparent(126, H + 6)
+        cat = lib.box('catcher', 0, 0, 300, 200, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
+        lib.cut_with(cat, lib.prism('ch', lib.rrect(120, H, H / 2), -1.4, 2.0))
+        lib.box('floor', 0, 0, 124, H + 4, -2.5, -1.2, lib.blasted('floor', dict(lib.GRAPHITE, base=lib.PANEL['floor'])))
+        tmp = os.path.join(out, '_tr.png'); lib.render(tmp); save2x(tmp, f'gtrack-{H}@2x.png', True)
+        h = H - 4
+        transparent(86, h + 6)
+        cat = lib.box('catcher', 0, 0, 300, 200, -4, -1.2, lib.blasted('floor', lib.GRAPHITE)); cat.is_shadow_catcher = True
+        sl = lib.prism('sl', lib.rrect(80, h, h / 2), -1.2, 0.4, lib.blasted('slider', lib.KEY_MAT))
+        b = sl.modifiers.new('bevel', 'BEVEL'); b.width = 0.5; b.segments = 3; b.limit_method = 'ANGLE'
+        tmp = os.path.join(out, '_sl.png'); lib.render(tmp); save2x(tmp, f'gslider-{H}@2x.png', True)
+
+if 'lamps' in which:
+    for name, lit in (('glamp-off@2x.png', False), ('glamp-on@2x.png', True)):
+        transparent(10, 10)
+        top = lib.box('keytop', 0, 0, 40, 40, -4, 0, lib.blasted('plate', lib.KEY_MAT)); top.is_shadow_catcher = True
+        lib.cut_with(top, lib.prism('hole', lib.rrect(4, 4, 2), -8, 1))
+        b = top.modifiers.new('chamfer', 'BEVEL'); b.width = 0.3; b.segments = 2; b.limit_method = 'ANGLE'
+        mat = lib.emissive('lit', (0.85, 0.24, 0.0), 0.45, base=(0.02, 0.01, 0.0)) if lit else lib.paint('frost', (0.05, 0.045, 0.04), 0.8)
+        lib.box('diff', 0, 0, 6, 6, -2.0, -1.2, mat)
+        tmp = os.path.join(out, '_lamp.png'); lib.render(tmp); save2x(tmp, name, True)

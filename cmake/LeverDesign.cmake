@@ -28,7 +28,11 @@ function(lever_design_assets target)
             ${A}/ui/knob-72@2x.png ${A}/ui/knob-56@2x.png ${A}/ui/knob-44@2x.png)
     elseif(LD_FINISH STREQUAL "graphite")
         list(APPEND files ${A}/ui/plate-graphite@2x.png ${A}/ui/rail-left@2x.png ${A}/ui/rail-right@2x.png
-            ${A}/ui/gknob-72@2x.png ${A}/ui/gknob-56@2x.png ${A}/ui/gknob-44@2x.png ${A}/ui/gknob-36@2x.png)
+            ${A}/ui/gknob-72@2x.png ${A}/ui/gknob-56@2x.png ${A}/ui/gknob-44@2x.png ${A}/ui/gknob-36@2x.png
+            ${A}/ui/gkey-up@2x.png ${A}/ui/gkey-down@2x.png ${A}/ui/glamp-off@2x.png ${A}/ui/glamp-on@2x.png)
+        foreach(h 24 26 28 30)   # the kit's switch, by height (LeverLook Kit)
+            list(APPEND files ${A}/ui/gtrack-${h}@2x.png ${A}/ui/gslider-${h}@2x.png)
+        endforeach()
     else()
         message(FATAL_ERROR "lever_design_assets: FINISH must be aluminium or graphite")
     endif()

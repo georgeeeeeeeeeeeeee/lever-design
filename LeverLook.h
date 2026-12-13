@@ -97,6 +97,58 @@ inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangl
     g.drawImage (img, r, juce::RectanglePlacement::stretchToFit);
 }
 
+// Draw a 2x image stretched over r keeping its corners: a 9-slice, the corner squares `inset` px (at 1x) wide.
+// Each piece is a clipped view of the same pixels (no copy) drawn at float positions.
+inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r, float inset)
+{
+    if (! img.isValid()) return;
+    const int iw = img.getWidth(), ih = img.getHeight(), s = juce::roundToInt (inset * 2.0f);
+    const int sx[4] = { 0, s, iw - s, iw }, sy[4] = { 0, s, ih - s, ih };
+    const float dx[4] = { r.getX(), r.getX() + inset, r.getRight() - inset, r.getRight() };
+    const float dy[4] = { r.getY(), r.getY() + inset, r.getBottom() - inset, r.getBottom() };
+    juce::Graphics::ScopedSaveState ss (g);
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    for (int j = 0; j < 3; ++j)
+        for (int i = 0; i < 3; ++i)
+            if (sx[i + 1] > sx[i] && sy[j + 1] > sy[j] && dx[i + 1] > dx[i] && dy[j + 1] > dy[j])
+                g.drawImage (img.getClippedImage ({ sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j] }),
+                             { dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j] }, juce::RectanglePlacement::stretchToFit);
+}
+
+// The kit's keys, switches and lamps (Graphite, render/kit/export_assets.py). Each image carries a 3 px margin round
+// the part (its shadow), so it is drawn over the part's rectangle grown by 3.
+struct Kit
+{
+    static constexpr float margin = 3.0f;
+    static void key (juce::Graphics& g, juce::Rectangle<float> r, bool pressed)
+    {
+        static const juce::Image up = image ("gkey-up@2x.png"), down = image ("gkey-down@2x.png");
+        drawNine (g, pressed ? down : up, r.expanded (margin), margin + 4.0f);
+    }
+    static void track (juce::Graphics& g, juce::Rectangle<float> r)            // r: the switch's whole rectangle
+    {
+        drawNine (g, sized ("gtrack-", r.getHeight()), r.expanded (margin), margin + r.getHeight() * 0.5f);
+    }
+    static void slider (juce::Graphics& g, juce::Rectangle<float> r)           // r: the selected segment (track less 2 px)
+    {
+        drawNine (g, sized ("gslider-", r.getHeight() + 4.0f), r.expanded (margin), margin + r.getHeight() * 0.5f);
+    }
+    static void lamp (juce::Graphics& g, float cx, float cy, bool on)
+    {
+        static const juce::Image off = image ("glamp-off@2x.png"), lit = image ("glamp-on@2x.png");
+        drawImage (g, on ? lit : off, juce::Rectangle<float> (10.0f, 10.0f).withCentre ({ cx, cy }));
+    }
+
+private:
+    static juce::Image sized (const char* stem, float h)                     // rendered at 24, 26, 28, 30 px high
+    {
+        const int hs[] = { 24, 26, 28, 30 };
+        int best = 24;
+        for (int v : hs) if (std::abs ((float) v - h) < std::abs ((float) best - h)) best = v;
+        return image ((juce::String (stem) + juce::String (best) + "@2x.png").toRawUTF8());
+    }
+};
+
 // ---- the surface layer (K36): one pass over the whole window, the same in every plug-in -------------------------
 // The rendered parts are lit evenly so they can sit anywhere; this adds what one light across a real faceplate gives:
 // a soft falloff (8 % lighter at the top left, 6 % darker at the bottom right) and a 1.2 % fine grain that the
