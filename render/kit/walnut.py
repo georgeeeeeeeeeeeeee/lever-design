@@ -8,8 +8,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 bpy = lib.bpy
 
-out, which = lib.args()
-os.makedirs(out, exist_ok=True)
 WOOD = {'a': ((0.035, 0.016, 0.008), (0.090, 0.045, 0.022), 6.0, 2.0, 4.0),     # dark, light, bands, distortion, radius
         'b': ((0.050, 0.024, 0.011), (0.130, 0.068, 0.032), 4.0, 6.0, 4.0),
         'c': ((0.016, 0.008, 0.005), (0.045, 0.023, 0.012), 10.0, 1.0, 2.0)}
@@ -32,10 +30,13 @@ def walnut(name, dark, light, bands, dist):
     return m
 
 
-for v in which or ['a', 'b', 'c']:
-    dark, light, bands, dist, rad = WOOD[v]
-    lib.scene(size=120)
-    lib.box('plate', 30, 0, 100, 200, -4, 0, lib.brushed('alu', lib.ALU), bevel=0.0)
-    lib.box('cheek', -35, 0, 30, 200, -4, 3, walnut('walnut', dark, light, bands, dist), bevel=rad, segs=6)
-    lib.box('beyond', 0, 0, 360, 360, -12, -10, lib.paint('beyond', (0.004, 0.004, 0.0045), 0.9))
-    lib.render(os.path.join(out, f'walnut-{v}.png'))
+if __name__ == '__main__':      # export_assets.py imports walnut() and WOOD
+    out, which = lib.args()
+    os.makedirs(out, exist_ok=True)
+    for v in which or ['a', 'b', 'c']:
+        dark, light, bands, dist, rad = WOOD[v]
+        lib.scene(size=120)
+        lib.box('plate', 30, 0, 100, 200, -4, 0, lib.brushed('alu', lib.ALU), bevel=0.0)
+        lib.box('cheek', -35, 0, 30, 200, -4, 3, walnut('walnut', dark, light, bands, dist), bevel=rad, segs=6)
+        lib.box('beyond', 0, 0, 360, 360, -12, -10, lib.paint('beyond', (0.004, 0.004, 0.0045), 0.9))
+        lib.render(os.path.join(out, f'walnut-{v}.png'))

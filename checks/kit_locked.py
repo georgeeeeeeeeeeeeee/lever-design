@@ -1,4 +1,4 @@
-"""K33, K34, K37 (13 Dec 2026): the kit library still holds the locked light, knob edge and plate. Plain text check of
+"""K33, K34, K37 (13 Dec 2026), K38 (14 Dec): the kit library still holds the locked light, knob edge and plate. Plain text check of
 render/kit/lib.py (no Blender needed).   python3 checks/kit_locked.py"""
 import os, re, sys
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'render', 'kit', 'lib.py')).read()
@@ -10,6 +10,10 @@ want = {
     'K34 diamond-cut knob edge': r"edge=\(0\.45, 0\.46, 0\.48\), edge_rough=0\.18",
     'K37 plate': r"GRAPHITE = dict\(base=\(0\.029, 0\.030, 0\.035\), rough=0\.46, rough_var=0\.02",
 }
+# K38 (14 Dec 2026): the aluminium plate's exposure lift lives in the export script
+exp = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'render', 'kit', 'export_assets.py')).read()
+want['K38 bright aluminium plate'] = r"ALU_PLATE_EV = 2\.6"
+src = src + exp
 bad = [k for k, rx in want.items() if not re.search(rx, src)]
 for k in want: print(('FAIL ' if k in bad else 'PASS ') + k)
 sys.exit(1 if bad else 0)

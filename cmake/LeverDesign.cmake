@@ -5,7 +5,7 @@
 #   include("${LEVER_DESIGN_DIR}/cmake/LeverDesign.cmake")
 #   lever_design_assets(<Name>Assets FINISH aluminium)      # then link <Name>Assets and lever_design into the plug-in
 #
-# FINISH picks the material images: aluminium = the brushed plate, walnut cheeks, knob-*; graphite = the bead-blasted
+# FINISH picks the material images: aluminium = the brushed plate, walnut cheeks, knob-* and the a* kit parts; graphite = the bead-blasted
 # plate (sized for Scatter, 1224 x 800), rails, gknob-* (with a 36 px size).
 
 get_filename_component(LEVER_DESIGN_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
@@ -26,6 +26,15 @@ function(lever_design_assets target)
     if(LD_FINISH STREQUAL "aluminium")
         list(APPEND files ${A}/ui/plate-alu@2x.png ${A}/ui/walnut-left@2x.png ${A}/ui/walnut-right@2x.png
             ${A}/ui/knob-72@2x.png ${A}/ui/knob-56@2x.png ${A}/ui/knob-44@2x.png)
+        # the kit cut into the brushed plate (render/kit/export_assets.py alu; LeverLook Kit with Finish::Aluminium)
+        list(APPEND files ${A}/ui/akey-up@2x.png ${A}/ui/akey-down@2x.png ${A}/ui/adisplay@2x.png
+            ${A}/ui/aslot@2x.png ${A}/ui/athumb@2x.png
+            ${A}/ui/ascrew-0@2x.png ${A}/ui/ascrew-1@2x.png ${A}/ui/ascrew-2@2x.png ${A}/ui/ascrew-3@2x.png)
+        file(GLOB screens ${A}/ui/ascreen-*@2x.png)
+        list(APPEND files ${screens})
+        foreach(h 24 26 28 30)
+            list(APPEND files ${A}/ui/atrack-${h}@2x.png ${A}/ui/aslider-${h}@2x.png)
+        endforeach()
     elseif(LD_FINISH STREQUAL "graphite")
         list(APPEND files ${A}/ui/plate-graphite@2x.png ${A}/ui/rail-left@2x.png ${A}/ui/rail-right@2x.png
             ${A}/ui/gknob-72@2x.png ${A}/ui/gknob-56@2x.png ${A}/ui/gknob-44@2x.png ${A}/ui/gknob-36@2x.png

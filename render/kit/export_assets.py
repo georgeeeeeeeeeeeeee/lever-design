@@ -28,6 +28,7 @@ out, which = lib.args()
 which = which or ['knobs', 'plate', 'rails']
 os.makedirs(out, exist_ok=True)
 SS = 4                                            # render px per UI px; saved at 2
+ALU_PLATE_EV = 2.6                                # K38: the aluminium plate's exposure lift (plate only)
 
 
 def save2x(tmp, name, alpha):
@@ -42,6 +43,18 @@ def save2x(tmp, name, alpha):
     img = bpy.data.images.new(name, w, h, alpha=alpha); img.pixels[:] = o.ravel()
     img.filepath_raw = os.path.abspath(os.path.join(out, name)); img.file_format = 'PNG'
     img.save(); os.remove(tmp); print('ASSET', name, w, h)
+
+
+def fade_edge(path, knob):
+    """The knob's soft shadow (the room it blocks) reaches the frame's edge and stops there: a square on a bright
+    plate. Fade the shadow's alpha to nothing between the knob's rim and the frame's edge; the knob is untouched."""
+    im = bpy.data.images.load(os.path.abspath(path)); W, H = im.size
+    p = np.array(im.pixels[:], dtype=np.float32).reshape(H, W, 4)
+    yy, xx = np.mgrid[0:H, 0:W]; r = np.hypot(xx - (W - 1) / 2, yy - (H - 1) / 2)
+    rk, re = knob * 24.0 / 56.0 * 2 + 2, W / 2 - 1          # knob rim (2x px, plus the bevel), frame edge
+    t = np.clip((re - r) / (re - rk), 0, 1); w = t * t * (3 - 2 * t)
+    p[..., 3] *= np.where(r > rk, w, 1.0)
+    im.pixels[:] = p.ravel(); im.filepath_raw = os.path.abspath(path); im.file_format = 'PNG'; im.save()
 
 
 if 'knobs' in which:
@@ -120,17 +133,17 @@ if 'displays' in which:
     lib.prism('glass', lib.rrect(122, 30, 3), -3, -1.0, lib.paint('glass', (0.004, 0.004, 0.005), 0.06))
     tmp = os.path.join(out, '_disp.png'); lib.render(tmp); save2x(tmp, 'gdisplay@2x.png', True)
 
-if 'screens' in which:
+def screens(prefix, plate_mat, sizes):
     M, D = 6, 2.0
     LCD = (0.0032, 0.0049, 0.0034)                     # a little darker than screen.py's, so the buffer's drawing keeps its contrast
-    for W, H in ((796, 316), (220, 110)):
+    for W, H in sizes:
         transparent(W + 2 * M, H + 2 * M)
-        cat = lib.box('catcher', 0, 0, W + 200, H + 200, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
+        cat = lib.box('catcher', 0, 0, W + 200, H + 200, -6, 0, plate_mat()); cat.is_shadow_catcher = True
         lib.cut_with(cat, lib.prism('win', lib.rrect(W, H, 4), -D - 0.5, 2.0))
         b = cat.modifiers.new('bevel', 'BEVEL'); b.width = 0.4; b.segments = 2; b.limit_method = 'ANGLE'
         bm = lib.paint('lcd', LCD, 0.9); bm.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.1
         lib.box('backing', 0, 0, W + 2, H + 2, -D - 2, -D, bm)
-        tmp = os.path.join(out, '_scr.png'); lib.render(tmp); save2x(tmp, f'gscreen-{W}-{H}@2x.png', True)
+        tmp = os.path.join(out, '_scr.png'); lib.render(tmp); save2x(tmp, f'{prefix}screen-{W}-{H}@2x.png', True)
         # the glass-only pass (S5, replaces S4's soft corner): no light shape over the content. A rim where the glass
         # meets the bezel (a wider bevel on the slab, catching the studio light) and a soft sheen along the top edge only,
         # fading out over the first ~12 px (an emitter strip with a gradient, blurred by the glass roughness).
@@ -153,4 +166,117 @@ if 'screens' in which:
         for o in sc.objects:
             if o.type == 'MESH' and o.name not in ('glass', 'soft'):
                 o.is_holdout = True
-        tmp = os.path.join(out, '_gl.png'); lib.render(tmp); save2x(tmp, f'gscreen-{W}-{H}-glass@2x.png', True)
+        tmp = os.path.join(out, '_gl.png'); lib.render(tmp); save2x(tmp, f'{prefix}screen-{W}-{H}-glass@2x.png', True)
+
+
+if 'screens' in which:
+    screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((796, 316), (220, 110)))
+
+# ---- Aluminium (Lilt, K27-K32): the same parts as above, cut into the brushed plate, plus the aluminium-only ones.
+#   plate-alu@2x.png          Lilt's plate, 736 x 480, fine straight brushing (K27)
+#   walnut-left/right@2x.png  the cheeks, 22 x 480, straight dark oiled walnut, round edge (K28)
+#   knob-44/56/72@2x.png      two-tone (K29): the graphite knurled body with a spun aluminium cap; body only, as gknob-*
+#   ascrew-0..3@2x.png        the graphite screw on aluminium (K31: countersunk hex, black oxide), 12 px frame, 4 turns
+#   akey-up/down, atrack-H / aslider-H (K30: black channel, spun aluminium slider), adisplay, ascreen-W-H(-glass):
+#                             as the graphite ones, rendered with the brushed plate round them (its light, its bounce)
+#   aslot@2x.png              the slider slot (K23) 120 x 6, cut through, 3 px margin, 9-slice (corner 3 px at 1x)
+#   athumb@2x.png             the thumb (K32: black, one grip line) 16 x 26, 3 px margin
+if 'alu' in which:
+    import math
+    PLATE = lambda: lib.brushed('plate', lib.ALU)
+
+
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from walnut import WOOD, walnut as walnut_mat
+    dark, light, bands, dist, rad = WOOD[lib.WALNUT]
+    lib.scene(size=22, height=480, px=SS, samples=64)
+    lib.box('cheek', 0, 0, 22, 560, -4, 3, walnut_mat('walnut', dark, light, bands, dist), bevel=rad, segs=6)
+    lib.box('beyond', 0, 0, 200, 700, -12, -10, lib.paint('beyond', (0.004, 0.004, 0.0045), 0.9))
+    tmp = os.path.join(out, '_wl.png'); lib.render(tmp); save2x(tmp, 'walnut-left@2x.png', False)
+    import shutil; shutil.copy(os.path.join(out, 'walnut-left@2x.png'), os.path.join(out, 'walnut-right@2x.png'))
+
+    A = dict(lib.KNOB, cap=(0.62, 0.63, 0.65), cap_rough=0.25, cap_aniso=0.6)   # alu_knob.py version c (K29)
+if 'alu-plate' in which or 'alu' in which:
+    # K38 (14 Dec): the K27 brushing at Lilt's old brightness. Under the studio rig the plate came out mid grey (~105 of
+    # 255, v3 was ~214) and Lilt's dark engraving was lost; +2.6 stops on the plate alone brings it to ~202.
+    sc = lib.scene(size=736, height=480, px=SS, samples=64)
+    sc.view_settings.exposure = ALU_PLATE_EV
+    lib.box('plate', 0, 0, 800, 560, -4, 0, lib.brushed('plate', lib.ALU))
+    tmp = os.path.join(out, '_ap.png'); lib.render(tmp); save2x(tmp, 'plate-alu@2x.png', False)
+
+if 'alu-knobs' in which or 'alu' in which:
+    A = dict(lib.KNOB, cap=(0.62, 0.63, 0.65), cap_rough=0.25, cap_aniso=0.6)
+    PLATE = lambda: lib.brushed('plate', lib.ALU)
+    for knob, body in ((44, 61), (56, 78), (72, 100)):
+        sc = transparent(body, body); sc.cycles.samples = 128
+        # a matte catcher: the brushed one caught the knob's blocked reflections over the whole frame (a dark square)
+        cat = lib.box('catcher', 0, 0, 400, 400, -4, 0, lib.paint('catcher', lib.ALU['base'], 0.6)); cat.is_shadow_catcher = True
+        R = knob * 24.0 / 56.0
+        hold = lib.knob(knob, r=A, x=0, y=0, style=lib.KNOB_STYLE, height=(R * 13 / 24 * lib.HERO_HEIGHT) if knob == 72 else None)
+        for ch in hold.children:
+            if ch.data and ch.data.materials and ch.data.materials[0].name.startswith('pointer'):
+                ch.hide_render = True
+        tmp = os.path.join(out, f'_ak{knob}.png'); lib.render(tmp); save2x(tmp, f'knob-{knob}@2x.png', True)
+        fade_edge(os.path.join(out, f'knob-{knob}@2x.png'), knob)
+
+if 'alu' in which:
+    import math
+    PLATE = lambda: lib.brushed('plate', lib.ALU)
+    R = 3.0
+    for turn in range(4):
+        transparent(12, 12)
+        cat = lib.box('catcher', 0, 0, 60, 60, -4, 0, PLATE()); cat.is_shadow_catcher = True
+        bpy.ops.mesh.primitive_cone_add(vertices=96, radius1=R * 0.5, radius2=R + 0.3, depth=1.6, location=(0, 0, -0.8))
+        lib.cut_with(cat, bpy.context.object)
+        bpy.ops.mesh.primitive_cone_add(vertices=96, radius1=R * 0.5, radius2=R, depth=1.5, location=(0, 0, -0.75))
+        head = bpy.context.object
+        head.data.materials.append(lib.blasted('oxide', dict(lib.GRAPHITE, base=(0.02, 0.02, 0.022), rough=0.38, grain_depth=0.05)))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=R * 0.36, depth=1.4, location=(0, 0, 0))
+        sock = bpy.context.object; sock.rotation_euler.z = math.radians(17 + 23 * turn)
+        m = head.modifiers.new('socket', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = sock; m.solver = 'EXACT'
+        sock.hide_render = True
+        lib.box('under', 0, 0, 10, 10, -3, -2.5, FLOOR())
+        tmp = os.path.join(out, '_as.png'); lib.render(tmp); save2x(tmp, f'ascrew-{turn}@2x.png', True)
+
+    for name, pressed in (('akey-up@2x.png', False), ('akey-down@2x.png', True)):
+        transparent(66, 36)
+        cat = lib.box('catcher', 0, 0, 200, 200, -6, 0, PLATE()); cat.is_shadow_catcher = True
+        lib.box('floor', 0, 0, 70, 40, -6, -2.4, FLOOR())
+        lib.pocket_key(cat, 'key', 60, 30, 0, 0, pressed=pressed)
+        tmp = os.path.join(out, '_akey.png'); lib.render(tmp); save2x(tmp, name, True)
+
+    for H in (24, 26, 28, 30):
+        transparent(126, H + 6)
+        cat = lib.box('catcher', 0, 0, 300, 200, -6, 0, PLATE()); cat.is_shadow_catcher = True
+        lib.cut_with(cat, lib.prism('ch', lib.rrect(120, H, H / 2), -1.4, 2.0))
+        lib.box('floor', 0, 0, 124, H + 4, -2.5, -1.2, lib.blasted('floor', dict(lib.GRAPHITE, base=lib.PANEL['floor'])))
+        tmp = os.path.join(out, '_atr.png'); lib.render(tmp); save2x(tmp, f'atrack-{H}@2x.png', True)
+        h = H - 4
+        transparent(86, h + 6)
+        cat = lib.box('catcher', 0, 0, 300, 200, -4, -1.2, lib.blasted('floor', dict(lib.GRAPHITE, base=lib.PANEL['floor']))); cat.is_shadow_catcher = True
+        sl = lib.prism('sl', lib.rrect(80, h, h / 2), -1.2, 0.4, lib.spun('slider', (0.62, 0.63, 0.65), 0.28, 0.4))
+        b = sl.modifiers.new('bevel', 'BEVEL'); b.width = 0.5; b.segments = 3; b.limit_method = 'ANGLE'
+        tmp = os.path.join(out, '_asl.png'); lib.render(tmp); save2x(tmp, f'aslider-{H}@2x.png', True)
+
+    transparent(126, 34)
+    cat = lib.box('catcher', 0, 0, 300, 200, -6, 0, PLATE()); cat.is_shadow_catcher = True
+    lib.cut_with(cat, lib.prism('win', lib.rrect(120, 28, 3), -1.6, 2.0))
+    b = cat.modifiers.new('bevel', 'BEVEL'); b.width = 0.3; b.segments = 2; b.limit_method = 'ANGLE'
+    lib.prism('glass', lib.rrect(122, 30, 3), -3, -1.0, lib.paint('glass', (0.004, 0.004, 0.005), 0.06))
+    tmp = os.path.join(out, '_adisp.png'); lib.render(tmp); save2x(tmp, 'adisplay@2x.png', True)
+
+    transparent(126, 12)
+    cat = lib.box('catcher', 0, 0, 300, 100, -8, 0, PLATE()); cat.is_shadow_catcher = True
+    lib.cut_with(cat, lib.prism('slot', lib.rrect(120, 6, 3), -9, 2.0))
+    b = cat.modifiers.new('bevel', 'BEVEL'); b.width = 0.3; b.segments = 2; b.limit_method = 'ANGLE'
+    lib.box('under', 0, 0, 130, 20, -11, -10, lib.paint('under', (0.004, 0.004, 0.005), 0.9))
+    tmp = os.path.join(out, '_aslot.png'); lib.render(tmp); save2x(tmp, 'aslot@2x.png', True)
+
+    transparent(22, 32)
+    cat = lib.box('catcher', 0, 0, 100, 100, -6, 0, PLATE()); cat.is_shadow_catcher = True
+    th = lib.prism('thumb', lib.rrect(16, 26, 3), -0.5, 2.0, lib.blasted('thumb', lib.KEY_MAT))
+    b = th.modifiers.new('bevel', 'BEVEL'); b.width = 0.5; b.segments = 3; b.limit_method = 'ANGLE'
+    lib.cut_with(th, lib.prism('grip', lib.rrect(13, 1.0, 0.5), 1.5, 3))
+    tmp = os.path.join(out, '_ath.png'); lib.render(tmp); save2x(tmp, 'athumb@2x.png', True)
+
+    screens('a', PLATE, ((684, 164),))   # Lilt's feel grid

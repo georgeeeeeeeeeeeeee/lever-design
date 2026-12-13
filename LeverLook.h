@@ -130,42 +130,43 @@ inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle
                 g.drawImage (pieces[(size_t) (j * 3 + i)], { dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j] }, juce::RectanglePlacement::stretchToFit);
 }
 
-// The kit's keys, switches and lamps (Graphite, render/kit/export_assets.py). Each image carries a 3 px margin round
-// the part (its shadow), so it is drawn over the part's rectangle grown by 3.
+// The kit's keys, switches and lamps (render/kit/export_assets.py). Each image carries a 3 px margin round the part
+// (its shadow), so it is drawn over the part's rectangle grown by 3. Graphite parts are named g..., aluminium ones a...
+// (the same parts cut into the brushed plate, Lilt); the finish defaults to Graphite.
 struct Kit
 {
     static constexpr float margin = 3.0f;
-    static void key (juce::Graphics& g, juce::Rectangle<float> r, bool pressed)
+    static juce::String prefix (Finish f) { return f == Finish::Aluminium ? "a" : "g"; }
+    static juce::Image part (Finish f, const char* name) { return image ((prefix (f) + name).toRawUTF8()); }
+    static void key (juce::Graphics& g, juce::Rectangle<float> r, bool pressed, Finish f = Finish::Graphite)
     {
-        static const juce::Image up = image ("gkey-up@2x.png"), down = image ("gkey-down@2x.png");
-        drawNine (g, pressed ? down : up, r.expanded (margin), margin + 4.0f);
+        drawNine (g, part (f, pressed ? "key-down@2x.png" : "key-up@2x.png"), r.expanded (margin), margin + 4.0f);
     }
-    static void track (juce::Graphics& g, juce::Rectangle<float> r)            // r: the switch's whole rectangle
+    static void track (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Graphite)            // r: the switch's whole rectangle
     {
-        drawNine (g, sized ("gtrack-", r.getHeight()), r.expanded (margin), margin + r.getHeight() * 0.5f);
+        drawNine (g, sized ((prefix (f) + "track-").toRawUTF8(), r.getHeight()), r.expanded (margin), margin + r.getHeight() * 0.5f);
     }
-    static void slider (juce::Graphics& g, juce::Rectangle<float> r)           // r: the selected segment (track less 2 px)
+    static void slider (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Graphite)           // r: the selected segment (track less 2 px)
     {
-        drawNine (g, sized ("gslider-", r.getHeight() + 4.0f), r.expanded (margin), margin + r.getHeight() * 0.5f);
+        drawNine (g, sized ((prefix (f) + "slider-").toRawUTF8(), r.getHeight() + 4.0f), r.expanded (margin), margin + r.getHeight() * 0.5f);
     }
-    static void display (juce::Graphics& g, juce::Rectangle<float> r)          // a display window (K21); words and chevron are code
+    static void display (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Graphite)          // a display window (K21); words and chevron are code
     {
-        static const juce::Image img = image ("gdisplay@2x.png");
-        drawNine (g, img, r.expanded (margin), margin + 3.0f);
+        drawNine (g, part (f, "display@2x.png"), r.expanded (margin), margin + 3.0f);
     }
     // A screen well rendered at its real size (gscreen-W-H@2x.png, screens.md layers 1-2: housing and LCD backing).
     // Returns false when no render of that size exists, so the caller can draw its own.
-    static bool screen (juce::Graphics& g, juce::Rectangle<float> r)
+    static bool screen (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Graphite)
     {
-        const auto img = screenImage (r, false);
+        const auto img = screenImage (r, false, f);
         if (! img.isValid()) return false;
         drawImage (g, img, r.expanded (screenMargin));
         return true;
     }
     static constexpr float screenMargin = 6.0f;
-    static juce::Image screenImage (juce::Rectangle<float> r, bool glass)
+    static juce::Image screenImage (juce::Rectangle<float> r, bool glass, Finish f = Finish::Graphite)
     {
-        const juce::String name = "gscreen-" + juce::String (juce::roundToInt (r.getWidth())) + "-" + juce::String (juce::roundToInt (r.getHeight()))
+        const juce::String name = prefix (f) + "screen-" + juce::String (juce::roundToInt (r.getWidth())) + "-" + juce::String (juce::roundToInt (r.getHeight()))
                                   + (glass ? "-glass" : "") + "@2x.png";
         for (int i = 0; i < LeverAssets::namedResourceListSize; ++i)
             if (juce::String (LeverAssets::originalFilenames[i]).endsWith (name)) return image (name.toRawUTF8());
@@ -175,6 +176,21 @@ struct Kit
     {
         static const juce::Image off = image ("glamp-off@2x.png"), lit = image ("glamp-on@2x.png");
         drawImage (g, on ? lit : off, juce::Rectangle<float> (10.0f, 10.0f).withCentre ({ cx, cy }));
+    }
+    // Aluminium only (K31, K23, K32): a screw centred on (cx, cy), one of four turns; a slider slot; its thumb.
+    static void screw (juce::Graphics& g, float cx, float cy, int turn)
+    {
+        drawImage (g, image (("ascrew-" + juce::String (turn & 3) + "@2x.png").toRawUTF8()), juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ cx, cy }));
+    }
+    static void slot (juce::Graphics& g, juce::Rectangle<float> r)
+    {
+        static const juce::Image img = image ("aslot@2x.png");
+        drawNine (g, img, r.expanded (margin), margin + 3.0f);
+    }
+    static void thumb (juce::Graphics& g, juce::Rectangle<float> r)
+    {
+        static const juce::Image img = image ("athumb@2x.png");
+        drawImage (g, img, r.expanded (margin));
     }
 
 private:
@@ -197,9 +213,9 @@ class GlassLayer : public juce::Component
 {
 public:
     explicit GlassLayer (float opacity = 0.35f) : alpha (opacity) { setInterceptsMouseClicks (false, false); setOpaque (false); }
-    void setScreen (juce::Rectangle<int> screen)
+    void setScreen (juce::Rectangle<int> screen, Finish f = Finish::Graphite)
     {
-        img = Kit::screenImage (screen.toFloat(), true);
+        img = Kit::screenImage (screen.toFloat(), true, f);
         setBounds (screen.expanded ((int) Kit::screenMargin));
     }
     void paint (juce::Graphics& g) override
@@ -513,10 +529,10 @@ public:
         drawImage (g, knobImage (knob), bodyRect);   // ImageCache keeps the decoded image
 
         const bool alu = finish == Finish::Aluminium;
-        const float face = (float) knob * (alu ? 0.84f : 0.80f);
+        const float face = (float) knob * 0.80f;   // the cap (K29 two-tone: the graphite form on both finishes)
         const float angle = startAngle + pos * (endAngle - startAngle);
         const float pw = alu || knob >= 44 ? 2.5f : 2.0f;
-        juce::Path ptr; ptr.addRoundedRectangle (-pw * 0.5f, -face * 0.5f + face * (alu ? 0.10f : 0.08f), pw, face * 0.30f, pw * 0.5f);
+        juce::Path ptr; ptr.addRoundedRectangle (-pw * 0.5f, -face * 0.5f + face * 0.08f, pw, face * 0.30f, pw * 0.5f);
         const auto rot = juce::AffineTransform::rotation (angle);
         if (alu)
         {   // a light edge below the pointer
@@ -553,7 +569,9 @@ public:
         if (style != juce::Slider::LinearHorizontal) { LookAndFeel_V4::drawLinearSlider (g, x, 0, w, s.getHeight(), sliderPos, 0, 0, style, s); return; }
         const auto& p = palette (finish);
         const float top = kSlotTop, fx = (float) x, fw = (float) w;
-        recess (g, { fx, top, fw, kSlotH }, 3.0f, p.slot, p.slot, juce::Colours::black.withAlpha (0.8f), 2, 1);
+        const bool alu = finish == Finish::Aluminium;
+        if (alu) Kit::slot (g, { fx, top, fw, kSlotH });   // K23: cut through the plate
+        else     recess (g, { fx, top, fw, kSlotH }, 3.0f, p.slot, p.slot, juce::Colours::black.withAlpha (0.8f), 2, 1);
         const bool bipolar = (bool) s.getProperties().getWithDefault (kBipolar, false);
         for (int i = 0; i <= 10; ++i)
         {
@@ -563,7 +581,8 @@ public:
             g.fillRect (tx, top + 11.0f, 1.0f, (i == 0 || i == 10) ? 6.0f : 3.0f);
         }
         const auto thumb = thumbBounds (sliderPos);
-        drawThumb (g, thumb);
+        if (alu) Kit::thumb (g, thumb);   // K32: black, one grip line
+        else     drawThumb (g, thumb);
         const auto ring = thumb.expanded (2.0f);
         if (s.isMouseButtonDown())
         {
@@ -630,6 +649,11 @@ public:
         const bool on = b.getToggleState();
         const float radius = segment ? 3.0f : 2.0f;
         juce::Path shape; shape.addRoundedRectangle (r, radius);
+        if (finish == Finish::Aluminium)
+        {   // the kit (Kit::key, Kit::track / slider) is drawn by the editor beneath, as its shadow reaches past the button
+            if (over && ! down && ! on) { g.setColour (juce::Colours::white.withAlpha (segment ? 0.06f : 0.05f)); g.fillPath (shape); }
+            return;
+        }
         if (segment && ! on)
         {
             if (down)      { g.setColour (juce::Colours::black.withAlpha (0.08f)); g.fillPath (shape); }
@@ -677,6 +701,13 @@ public:
         const auto f = getTextButtonFont (b, b.getHeight());
         const auto r = keyRect (b);
         const float top = r.getCentreY() - f.getHeight() * 0.5f;
+        if (finish == Finish::Aluminium)
+        {   // black keys and a black channel: pale words, ochre on the chosen key; on the switch the chosen segment's word
+            // bright, the other dim (the raised slider reads mid grey, so dark words were lost on it)
+            g.setColour (segment ? (on ? juce::Colour (0xfff2f2ee) : juce::Colour (0xff6f747b)) : on ? p.accent : (over && ! down) ? juce::Colour (0xffe4e6ea) : juce::Colour (0xffc9ccd1));
+            text (g, b.getButtonText(), r.getX(), top, r.getWidth(), f, juce::Justification::centred);
+            return;
+        }
         if (segment && ! on)
         {
             g.setColour (juce::Colours::white.withAlpha (0.4f));
@@ -691,7 +722,8 @@ public:
     void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override
     {
         const auto r = juce::Rectangle<float> ((float) w, (float) h);
-        recess (g, r, 3.0f, juce::Colour (0xff151617), juce::Colour (0xff1d1e20), juce::Colours::black.withAlpha (0.8f), 4, 2);
+        if (finish != Finish::Aluminium)   // aluminium: the kit's window (Kit::display) is drawn by the editor beneath
+            recess (g, r, 3.0f, juce::Colour (0xff151617), juce::Colour (0xff1d1e20), juce::Colours::black.withAlpha (0.8f), 4, 2);
         if (box.isPopupActive())
         {
             g.setColour (palette (finish).accent.withAlpha (0.55f));
