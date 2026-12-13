@@ -102,10 +102,10 @@ inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangl
 }
 
 // Draw a 2x image stretched over r keeping its corners: a 9-slice, the corner squares `inset` px (at 1x) wide.
-// The nine pieces are cut into images of their own once per image and inset. Known gap (13 Dec): drawn into a
-// juce::Image (Splinter's cached static layer) a 9-slice came out blank while whole images drew; cause not found, so
-// draw 9-slices in a live paint. 14 Dec: the same with a large whole image (Scatter's 1624 x 656 screen came out
-// blank in its cache while the plate drew), so draw Kit::screen live too.
+// The nine pieces are cut into images of their own once per image and inset.
+// Found 14 Dec (the "blank in a cached layer" gap of 13 Dec): juce::Graphics::drawImage draws at the current
+// colour's alpha, so a part drawn after, say, a seam's 7 % white line came out at 7 %. The kit's parts now set full
+// opacity first (drawNine, Kit's images). drawImage itself is left alone: GlassLayer sets its opacity before it.
 inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r, float inset)
 {
     if (! img.isValid()) return;
@@ -126,6 +126,7 @@ inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle
     const float dx[4] = { r.getX(), r.getX() + inset, r.getRight() - inset, r.getRight() };
     const float dy[4] = { r.getY(), r.getY() + inset, r.getBottom() - inset, r.getBottom() };
     juce::Graphics::ScopedSaveState ss (g);
+    g.setOpacity (1.0f);   // a part is solid: drawImage takes the current colour's alpha (see the note above)
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
     for (int j = 0; j < 3; ++j)
         for (int i = 0; i < 3; ++i)
@@ -138,6 +139,12 @@ inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle
 // (the same parts cut into the brushed plate, Lilt); the finish defaults to Graphite.
 struct Kit
 {
+    static void solid (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r)   // a part: full opacity
+    {
+        juce::Graphics::ScopedSaveState ss (g);
+        g.setOpacity (1.0f);
+        drawImage (g, img, r);
+    }
     static constexpr float margin = 3.0f;
     static juce::String prefix (Finish f) { return f == Finish::Aluminium ? "a" : "g"; }
     static juce::Image part (Finish f, const char* name) { return image ((prefix (f) + name).toRawUTF8()); }
@@ -163,7 +170,7 @@ struct Kit
     {
         const auto img = screenImage (r, false, f);
         if (! img.isValid()) return false;
-        drawImage (g, img, r.expanded (screenMargin));
+        solid (g, img, r.expanded (screenMargin));
         return true;
     }
     static constexpr float screenMargin = 6.0f;
@@ -178,12 +185,12 @@ struct Kit
     static void lamp (juce::Graphics& g, float cx, float cy, bool on)
     {
         static const juce::Image off = image ("glamp-off@2x.png"), lit = image ("glamp-on@2x.png");
-        drawImage (g, on ? lit : off, juce::Rectangle<float> (10.0f, 10.0f).withCentre ({ cx, cy }));
+        solid (g, on ? lit : off, juce::Rectangle<float> (10.0f, 10.0f).withCentre ({ cx, cy }));
     }
     // Aluminium only (K31): a screw centred on (cx, cy), one of four turns.
     static void screw (juce::Graphics& g, float cx, float cy, int turn)
     {
-        drawImage (g, image (("ascrew-" + juce::String (turn & 3) + "@2x.png").toRawUTF8()), juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ cx, cy }));
+        solid (g, image (("ascrew-" + juce::String (turn & 3) + "@2x.png").toRawUTF8()), juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ cx, cy }));
     }
     // The slider slot (K23) and thumb (K32 aluminium, K23 graphite); the finish defaults to Aluminium (Lilt's callers).
     static void slot (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Aluminium)
@@ -192,7 +199,7 @@ struct Kit
     }
     static void thumb (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Aluminium)
     {
-        drawImage (g, part (f, "thumb@2x.png"), r.expanded (margin));
+        solid (g, part (f, "thumb@2x.png"), r.expanded (margin));
     }
 
 private:
