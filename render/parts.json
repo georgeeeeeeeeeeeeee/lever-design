@@ -1,0 +1,297 @@
+{
+  "house": "Studio product photograph of one part of a boutique hardware audio instrument, seen straight down from above (orthographic top view, no perspective, no tilt), centred on a small patch of its faceplate. The faceplate is near-black anodised aluminium (#1d1e21), bead-blasted to a fine even matt grain, never brushed. One large soft light from the top left at about 45 degrees, a dark room, a soft contact shadow falling to the bottom right. Satin, not glossy: no mirror reflections, no room or window reflections. Fine real-world wear: a faint softening of edges, micro scratches only where a hand would touch. No text, no logos, no props, no background beyond the faceplate. Square, 2048 x 2048.",
+  "order": [
+    "plate",
+    "seam",
+    "subpanel",
+    "rails",
+    "screw",
+    "badge",
+    "knob",
+    "hero-knob",
+    "key",
+    "key-row",
+    "icon-key",
+    "lamp",
+    "switch",
+    "display",
+    "chip",
+    "well",
+    "slider",
+    "depth-bar",
+    "engraving",
+    "effect-card"
+  ],
+  "parts": {
+    "plate": {
+      "name": "Faceplate",
+      "used": "The whole face behind every control, 1280 x 820 at 100 % (Scatter, Splinter). Sets the light and the grain every other part sits on.",
+      "prompt": "A 12 cm square patch of the faceplate alone. Bead-blasted black anodised aluminium with a fine, even sparkle grain that only shows where the light rakes across it; the top left is a touch lighter, falling off to the bottom right. One edge of the patch shows the plate's machined 1 mm chamfer catching a thin bright line of light along its top-left-facing edge.",
+      "out": "plate-graphite, tileable 512 px patch at 2x plus the edge chamfer",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "knob": {
+      "name": "Knob (36, 44, 56 px)",
+      "used": "Every continuous control: Splinter's Time, Repeats, Mix (56), Windowing, Width, Output (36), the bay's Rate and Phase (44).",
+      "prompt": "One round control knob, 2.8 cm across and 7 mm tall, machined from aluminium and anodised black. The top face is spun: fine concentric rings with a satin sheen (rough, not polished), so a soft fan-shaped highlight sits on the side facing the light. Its skirt is finely knurled with straight vertical ridges, visible as a dark ring with tiny highlights at the top left. A 1 mm bevel between face and skirt catches a thin light rim. A single straight pointer line, painted off-white, runs from near the centre to near the edge, pointing straight up. The knob sits flat on the faceplate and throws a soft shadow to the bottom right.",
+      "reference": "render/out/knob56_+000.png (the first Blender test, satin)",
+      "out": "a filmstrip per size: 128 frames from -135 to +135 degrees, at 2x",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "key": {
+      "name": "Key",
+      "used": "Plain keys: Reset, Roll, Swap A/B, One shot, Vel detune, Morph modes, Less/More (small, inside the cloud). With a lamp: Freeze, Tune, Match key, On, Note to speed, Break this bar (the big one).",
+      "prompt": "Two identical rectangular push keys side by side, each 3 cm wide and 1.2 cm tall with 1 mm rounded corners, black anodised with a satin top. The left key is up: it stands 2 mm proud of the faceplate, its top edge lit by a thin highlight and a soft shadow below it. The right key is pressed in: nearly flush with the plate, slightly darker, with a tight inner shadow along its top edge. Leave the key tops blank. Below them, a third key the same as the left one but with a tiny round lamp socket set into its face near the left end.",
+      "out": "key up, key pressed, key with lamp socket; widths 40 to 150 px as 9-slice images",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "lamp": {
+      "name": "Lamp",
+      "used": "In keys (Freeze, On, Break this bar) and beside choices: shows state, always ochre.",
+      "prompt": "Two tiny round indicator lamps, 3 mm across, each set in a thin black bezel flush with the faceplate. The left lamp is off: a dark smoky lens with a small glint at the top left. The right lamp is lit warm ochre (#d39a3f): a bright core, a soft glow spilling a few millimetres onto the plate around it, no harsh flare.",
+      "out": "lamp off, lamp lit, glow as its own layer so code can fade it",
+      "in": [
+        "Lilt",
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "display": {
+      "name": "Display window",
+      "used": "Menus with a chevron (Preset, Feel, Length, Every), plain readouts (Seed, the A2 root window), and the long strip at the foot (help line, Lilt status) with its divider.",
+      "prompt": "A long rectangular window, 9 cm by 1.5 cm, set into the faceplate: a 1 mm deep step down to a flush pane of smoked black glass. The glass shows a faint soft reflection along its top edge from the light, and the inside is very dark with depth. Inside, off the left end, the words appear as soft warm ochre light behind the glass. A small downward chevron is engraved at the right end.",
+      "out": "9-slice window and glass at 2x, a divider; text stays drawn by code",
+      "in": [
+        "Lilt",
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "well": {
+      "name": "Screen (bezel, backing, glass)",
+      "used": "Large: Splinter buffer, Scatter cloud, Lilt feel grid, Scatter Walk steps and route list. Small: the Mod scope, Scatter envelope. Each plug-in's hero sits inside.",
+      "prompt": "Built in four layers (wiki/screens.md, George's notes): 1 housing and bezel in Blender with the screen cut out, a thin bright bevelled rim where glass meets bezel and the bezel's inner shadow on the screen; 2 a baked backing that sets the off colour (LCD dark grey-green, OLED pure black, VFD smoky black); 3 the live content drawn by the plug-in, with its bloom and a 3-8 % pixel grid or scanlines in code; 4 a glass-only overlay PNG (glass slab, transmission 1, IOR 1.5, its own view layer, screen set to holdout) holding just the reflections and glare, the streak in a corner or along the top, soft, at 2x. Same reflection on every instrument. Display types: two or three from a small menu, chosen per instrument; the first is settled end to end before the second.",
+      "out": "bezel + recess, one backing per display type, one glass overlay (same for every instrument); contents, bloom and pixel grid drawn by code",
+      "in": [
+        "Lilt",
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "switch": {
+      "name": "Segmented switch",
+      "used": "Bay tabs (big), header choices (Macro/Micro, Clock, Classic/Slice/Walk, Lilt grid), small inline ones (Hits/Fit, Uni/Bi, Unique/Shared), and the tiny AB/A/B layer switch under Scatter's knobs.",
+      "prompt": "A sunk channel in the faceplate, 6 cm by 1.2 cm with rounded ends, holding a sliding selector with three positions. The selected segment is a raised black anodised slider with a satin top and a light top edge; the other two positions are the dark empty floor of the channel. The channel's top inner wall is in shadow, its bottom inner edge catches light.",
+      "out": "channel (9-slice) and raised segment, at three heights (30, 24, 16 px)",
+      "in": [
+        "Lilt",
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "rails": {
+      "name": "Side rails",
+      "used": "Left and right ends of every Graphite plug-in.",
+      "prompt": "A vertical side cheek for the instrument: a dark anodised aluminium extrusion 1.2 cm wide, running down the edge of the faceplate. Its inner edge has a polished 1 mm chamfer that shows as one thin bright line where it meets the faceplate. Matt, slightly darker than the plate, with a faint vertical grain from extrusion.",
+      "out": "rail-left, rail-right at 2x, stretchable vertically",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "screw": {
+      "name": "Screw",
+      "used": "The rails, and plate corners where a plug-in wants them.",
+      "prompt": "One small countersunk machine screw, 4 mm head, black oxide steel, sitting flush in a neat countersink in the faceplate. A hex socket in the centre, its slot turned at a slight random angle. A tiny highlight on the head's top-left curve.",
+      "out": "screw at 2x; four turns so they don't all match",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "seam": {
+      "name": "Seam",
+      "used": "The joins between Header, Buffer, Damage and the three lower plates. Also the vertical dividers between Lilt's and Scatter's groups.",
+      "prompt": "Where two faceplate panels meet: a hairline V-groove 0.5 mm wide running straight across the image. The groove's upper face is in shadow, its lower lip catches a thin line of light.",
+      "out": "horizontal and vertical seam strips at 2x",
+      "in": [
+        "Lilt",
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "engraving": {
+      "name": "Engraving: wordmark, captions, labels, tick rings, scales",
+      "used": "The wordmark (SPLINTER, SCATTER, LILT), group captions, control names, knob tick rings (Lilt Swing, Scatter Morph), slider scales, end labels (early/late).",
+      "prompt": "The spaced capital word BUFFER, 3 mm tall, in a narrow condensed sans serif, laser-engraved into the faceplate and filled with pale warm grey. The cut sits below the surface, so the top edge of each letter is in a hairline of shadow and the bottom edge catches a faint light line.",
+      "out": "an engraving recipe for code (fill, shadow above, light below) plus the wordmark at 2x; text changes so it stays drawn",
+      "in": [
+        "Lilt",
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "badge": {
+      "name": "Aperture badge",
+      "used": "Top right of every plug-in.",
+      "prompt": "The attached logo mark, machined as a small square badge 1.2 cm across, set flush into the faceplate: the mark's lines are cut as shallow grooves into a slightly lighter, finely spun aluminium disc inside a square recess. Keep the mark's exact shape.",
+      "reference": "assets/aperture-1024.png",
+      "out": "badge at 2x",
+      "in": [
+        "Lilt",
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "hero-knob": {
+      "name": "Large knob (72 px)",
+      "used": "Scatter's Morph; any plug-in's one main control.",
+      "prompt": "The same knob as the knob part but larger, 3.6 cm across, with an ochre (#d39a3f) painted pointer. The tick ring is a separate part (engraving), so leave the plate around it plain.",
+      "reference": "the agreed knob",
+      "out": "filmstrip of 128 frames at 2x",
+      "in": [
+        "Scatter"
+      ]
+    },
+    "slider": {
+      "name": "Slot and thumb",
+      "used": "Lilt's Push/Pull and Character.",
+      "prompt": "A narrow machined slot 8 cm long and 2 mm wide cut into the faceplate, dark inside, with a small rectangular black anodised thumb riding in it, 6 mm by 10 mm, satin top, light top edge, soft shadow below. Under the slot, a row of short engraved scale ticks, one longer at the centre.",
+      "out": "slot (9-slice) and thumb at 2x",
+      "in": [
+        "Lilt"
+      ]
+    },
+    "subpanel": {
+      "name": "Inset panel",
+      "used": "The Damage panel (Splinter) and the Morph panel (Scatter): an area of the face set apart from the rest.",
+      "prompt": "A rectangular area of the faceplate, 10 cm by 9 cm, set 0.5 mm below the surrounding plate with a crisp machined step and 2 mm radius corners. The step's top and left walls are in fine shadow, its bottom and right lips catch a thin light line. The floor of the panel is the same bead-blasted black anodised finish, a shade darker.",
+      "out": "9-slice panel at 2x",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "key-row": {
+      "name": "Key row",
+      "used": "Joined keys where one of a set is chosen: Lilt's Band 1 to 8, Splinter's five Corrupt types.",
+      "prompt": "A row of five identical small square keys, 1.2 cm each, sharing one machined frame 1 mm proud of the faceplate, with hairline gaps between them. Four keys are up, satin black anodised with a light top edge; the second key is pressed in, darker and nearly flush. Leave the key tops blank.",
+      "out": "frame (9-slice) and one key up and pressed, at 2x",
+      "in": [
+        "Lilt",
+        "Splinter"
+      ]
+    },
+    "icon-key": {
+      "name": "Icon key",
+      "used": "Keys whose face shows a small symbol: Scatter's Undo, the window shapes, the LFO shapes in the bay.",
+      "prompt": "Three small square push keys, 1.4 cm each, satin black anodised, standing 2 mm proud of the faceplate. On each face a simple symbol is engraved and filled pale grey: a curved undo arrow, a single smooth hump, a sawtooth. The middle key is pressed in, nearly flush, and its symbol is filled warm ochre (#d39a3f).",
+      "out": "the key as the plain key part; symbols drawn by code with the engraving recipe",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "chip": {
+      "name": "Chip",
+      "used": "Small outlined labels: Scatter's file chip (B · pad.wav), the ratio chip (B 1:2), the layer chips in the legend.",
+      "prompt": "A small rounded rectangular label plate, 4 cm by 0.8 cm, a thin black anodised tab set flush into the faceplate with a fine pale green (#84c7a8) painted outline 0.3 mm wide. The inside is plain dark; leave it blank.",
+      "out": "9-slice chip, outline drawn in code in the layer colour",
+      "in": [
+        "Scatter"
+      ]
+    },
+    "depth-bar": {
+      "name": "Depth bar",
+      "used": "Modulation route amounts (Splinter bay, Scatter routes): bipolar from the centre.",
+      "prompt": "A very thin sunk track, 8 cm long and 1 mm wide, machined into the faceplate, with a tiny engraved centre mark. From the centre to the right, a slim raised pale grey bar fills the track like a gauge. No knob or thumb.",
+      "out": "track (9-slice) and fill, at 2x",
+      "in": [
+        "Scatter",
+        "Splinter"
+      ]
+    },
+    "effect-card": {
+      "name": "Effect card",
+      "used": "Scatter's Effects bay: each effect is a card with its name, an on lamp and two knobs, joined by a short link.",
+      "prompt": "A small rectangular module plate, 7 cm by 4 cm with 2 mm rounded corners, screwed onto the faceplate and standing 1.5 mm proud of it: slightly lighter black anodised, a light top edge, a soft shadow below and right. A tiny lamp socket in its top right corner. On its right side a short machined bar links it to the next module, off the edge of the image.",
+      "out": "card (9-slice) and link, at 2x",
+      "in": [
+        "Scatter"
+      ]
+    },
+    "alu-plate": {
+      "name": "Aluminium plate",
+      "used": "Lilt's face.",
+      "prompt": "Brushed natural aluminium, fine straight horizontal grain, satin, light grey; one edge of the patch shows a 1 mm machined chamfer catching a bright line. (Aluminium finish: the plate here is brushed natural aluminium, not black.)",
+      "out": "plate-alu, tileable at 2x",
+      "in": [
+        "Lilt"
+      ]
+    },
+    "walnut": {
+      "name": "Walnut cheeks",
+      "used": "Lilt's left and right ends.",
+      "prompt": "A vertical side cheek of oiled walnut, 1.5 cm wide, straight dark grain running lengthwise, a soft satin finish, a rounded outer edge. (Aluminium finish: the plate here is brushed natural aluminium, not black.)",
+      "out": "walnut-left/right at 2x",
+      "in": [
+        "Lilt"
+      ]
+    },
+    "alu-knob": {
+      "name": "Aluminium knobs (44, 56, 72)",
+      "used": "Lilt's Swing (72), Humanise (56), Dynamics and Independence (44).",
+      "prompt": "A round knob of bright natural aluminium with a spun satin face (concentric rings), a smooth chamfered edge, a dark engraved pointer line (ochre on the largest). (Aluminium finish: the plate here is brushed natural aluminium, not black.)",
+      "out": "filmstrips at 2x",
+      "in": [
+        "Lilt"
+      ]
+    },
+    "alu-switch": {
+      "name": "Aluminium switch",
+      "used": "Lilt's 1/8 / 1/16 grid choice.",
+      "prompt": "The segmented switch in natural aluminium: a darker grey channel with a raised light satin aluminium segment. (Aluminium finish: the plate here is brushed natural aluminium, not black.)",
+      "out": "channel and segment at 2x",
+      "in": [
+        "Lilt"
+      ]
+    },
+    "alu-screw": {
+      "name": "Aluminium screw",
+      "used": "Lilt's four corners.",
+      "prompt": "A small raised dome-head screw, bright stainless steel, single slot at a slight angle. (Aluminium finish: the plate here is brushed natural aluminium, not black.)",
+      "out": "screw at 2x, four turns",
+      "in": [
+        "Lilt"
+      ]
+    },
+    "alu-thumb": {
+      "name": "Slider thumb (aluminium)",
+      "used": "Lilt's sliders.",
+      "prompt": "A small rectangular slider thumb of bright aluminium, 6 mm by 10 mm, with one engraved grip line across its middle, sitting in a dark slot. (Aluminium finish: the plate here is brushed natural aluminium, not black.)",
+      "out": "thumb at 2x",
+      "in": [
+        "Lilt"
+      ]
+    }
+  },
+  "later": "Not rendered at all, drawn by code: menus, tooltips, value text, waveforms, grains, step bars, route text, text tabs and their underline, legend dots, dashed empty slots, the Spotlight glow.",
+  "later_order": [
+    "alu-plate",
+    "walnut",
+    "alu-knob",
+    "alu-switch",
+    "alu-screw",
+    "alu-thumb"
+  ],
+  "audit": "13 Dec 2026: every element in Lilt v3 (aluminium), Scatter and Splinter (graphite) designs, incl. Scatter's lower bay sheet. New against the first list: seam dividers, inset panel, key row, icon key, chip, depth bar, effect card, small screen, the key with a lamp socket, three switch heights, and the six aluminium parts."
+}

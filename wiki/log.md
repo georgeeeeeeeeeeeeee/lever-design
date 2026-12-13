@@ -1,4 +1,97 @@
 # Log
+- 2026-12-13 Key row (a shared pocket, b pocket each, c raised frame), icon key (a engraved filled, b printed, c engraved bare; symbols via lib.stroke) and lamp (a domed lens, b flat frosted, c ring) rendered. lib: pocket_key(), KEY_MAT, KEY_PRESSED (darker) and PRESS 2.2 (pressed keys read clearly now), emissive(). Fixed: lamps blew out to white then peach (emission 60 to 1.3 so ochre holds under AgX); printed symbol joints flickered. Checked by eye. usage: 5-hour +2.0%, 7-day +0.0% over 10 min (now 5-hour 31%, 7-day 51%; includes anything else on the account meanwhile)
+- 2026-12-13 Large knob c (K14), key c pocketed (K15), George. Plate light: George said make a call; kept the even sun light with no baked glow (K16), since a glow baked into parts would repeat wrongly across a full face and at each window size. Next parts: key row, icon key, lamp.
+- 2026-12-13 George on the large knob: "Love the orange highlight" (K13, the ochre pointer stays). Its version (a, b, c), the key and the plate light check still open.
+- 2026-12-13 Logo d (K11) and knob a (K12) locked. Large knob (a plain, b flange, c taller) and key (a flat, b cushioned, c pocketed; up, pressed, lamp socket) rendered; lib.rrect(), lamp_socket(), OCHRE (saturated for AgX). Two lighting faults found and fixed: (1) the area key light fell to black across a wide frame, so the key is now a sun (SUN 6.5, matched to the plate's brightness, angle 14 deg); (2) bpy.ops.object.shade_smooth() smoothed every selected object, plates included, bending their normals into a corner glow; now ob.data.shade_smooth() per object. Both change the approved plate a little (even, flatter): before/after sent, plate back to Waiting for George's OK. render/knob_test.py (the first one-off) still has the old operator; superseded by kit/, left as it was.
+- 2026-12-13 Knob versions (a cap, b solid with wide chamfer, c dished with engraved pointer) at 36/44/56; lib.knob(style=), scene(height=). Fixed: c's groove didn't turn with the knob. c's fill reads dark (narrow groove). Waiting on George's pick, and the logo round 2.
+- 2026-12-13 Rails c locked (K10, George). Logo round 2 still waiting.
+- 2026-12-13 Screw a locked (K9). Logo round 2 from George's note (b closest; pressed in more, or cut out of the metal): d pressed 1.5 px with chamfered edges, e cut through (dark behind), f cut through with a polished plate behind. Rails still waiting on a pick.
+- 2026-12-13 George's screen notes saved: wiki/screens.md (four layers, glass-only pass, display-type menu, two rules), decisions S1-S3, the screen part's brief rewritten from them, Phase 5 heroes carry his display suggestions (Splinter degraded LCD, Scatter OLED, Lilt VFD). No rendering.
+- 2026-12-13 Seam a and inset panel a locked (K7; George "A is right", read as both). Rails (a flat with polished chamfer, b rounded, c flush with seam), screw (a countersunk hex, b button hex, c stainless dome slot), badge (a engraved pale, b raised polished, c on an inset metal plate) rendered. lib: polished(), prism(), cut_with(), aperture() (the logo from the SVG's numbers); the room now has a soft horizon band (HORIZON 0.35) so chamfers and domes get bright edges; overhead stays dark so the agreed plate is unchanged. Fixed: screw heads were below the plate; rail c and the plate shared a surface; the logo's L overlapped its frame (dark notch). Board v5, three picks waiting.
+- 2026-12-13 Plate a locked (K6, George: "I like A"; lib.GRAPHITE now a). Seam (a V-groove, b open joint, c lap) and inset panel (a crisp 0.6 recess, b soft 1.4 recess, c raised plate) rendered as sheets; lib.cut() added (boolean before bevel). Fixed: the panel floor shared a surface with the cut (black bands); cut now goes 0.5 below the floor. Board v4, both waiting on George.
+- 2026-12-13 Blender only (George: "a good opportunity to flesh out our Blender capacity"; K5 replaces K3, no Nano Banana or key). render/kit/lib.py (new): scene(), the one light rig, ortho camera, materials blasted/spun/knurled/paint (texture scales per px in object space), box(), plate(edge=left/right, chamfer), knob(diam, angle). render/kit/plate.py: three graphite plates a fine satin, b coarse matt with sparkle, c fine warmer and handled, each with the lit left chamfer and a 44 px knob. render/kit/sheet.py: contact sheets via tools/compare.py's PNG reader. Fixed on the way: grain was scaled per object (invisible, sparkle as big dots); the first edge faced away from the light; grain was below the denoiser's reach (bump distance 0.05 to 0.25). Checked by eye, full-res crops. Three plates render in about 30 s. Board v3 with the sheet; plate waiting on George's pick.
+- 2026-12-13 Parts audit (George asked). Went through Lilt v3, Scatter and Splinter design images plus Scatter's lower bay sheet: 20 graphite parts, 6 aluminium. New against the first 14: inset panel, key row, icon key, chip, depth bar, effect card, small screen (in well), key with lamp socket, three switch heights, seam dividers; tick ring moved into engraving; slider gained its scale. Each part in render/parts.json now lists the plug-ins that use it (`in`); things drawn by code listed in `later`. Board v2 republished. Checked by eye against the three designs. usage: 5-hour +2.0%, 7-day +0.0% over 2 min (now 5-hour 10%, 7-day 48%; includes anything else on the account meanwhile)
+- 2026-12-13 Kitset plan (George: describe every part first, Nano Banana one at a time, then Blender; knob less polished). render/parts.json (new): house description plus 14 part prompts in order, each with where it's used and what it becomes; render/build_board.py builds wiki/kit-board.html from it, published at https://claude.ai/artifact/1dH2nitvcGJrhAt8bSEz8u (db collection `items`). Knob cap now satin (roughness 0.42, anisotropy 0.45). Waiting on George: read the prompts, Gemini key in Keychain (service gemini-api-key), restart Claude Code for the Blender MCP tools.
+- 2026-12-13 Realism test 1 (George: "let's do that" to Blender + Blender MCP). Installed Blender 5.3.1 and uv (Homebrew); MCP for Blender 2.5.2 registered in Claude Code (user scope) with DISABLE_TELEMETRY=true (its telemetry is on by default and can send prompts and screenshots; the env var switches it off in telemetry.py), add-on installed and enabled. render/knob_test.py (new): a 56 px graphite knob on a patch of plate, Cycles on the GPU, one soft key light top left (craft rule 5), orthographic top-down camera, pointer at -135/0/+135 into render/out (ignored). First pass far too bright (light-grey plate); second pass darkened lights and metals. Checked by eye only: concentric brushing on the cap holds still while the pointer turns, the contact shadow falls bottom right. Not yet: knurling isn't visible from straight above; plate grain too faint; no comparison at real size. About 30 s per frame at 960 px. usage: 5-hour +2.0%, 7-day +0.0% over 5 min (now 5-hour 5%, 7-day 48%)
 - 2026-12-12 Scatter Graphite build, part 1. LeverLook.h: real Graphite tokens (from George's design), new tokens label/engraveAbove/engraveBelow/seamLight/layerA/layerB, engraved() and caption() take a finish (engraving reversed on graphite), seam uses seamLight, knob bodies chosen by finish (gknob-* on graphite, loaded on first use) with a 36 px size and graphite pointers (narrower on small knobs, a soft dark edge). LeverDesign.cmake: FINISH graphite. tools/compare.py (new): the match check from Lilt, generic, with regions from JSON and a colour side-by-side. Checked: Lilt's stopped and menu snapshots identical (0.00), playing and 200 % differ only by humaniser dots (0.06, 0.10); Lilt checks/run.sh all pass (pluginval 10 VST3+AU, auval, state); drift.sh passes. Not yet exercised: the graphite drawing paths run for the first time in part 2 (Scatter). usage: 5-hour +4.0%, 7-day +0.0% over 5 min (now 5-hour 70%, 7-day 32%; includes anything else on the account meanwhile)
 - 2026-12-12 Graphite materials added from George's Scatter design: gknob-36/44/56/72, plate-graphite (Scatter-sized), rail-left/right, tools/gen_graphite.py (output path now next to itself). Fonts in the delivery were byte-identical to ours. LeverLook.h unchanged so far (Graphite tokens come with the Scatter build).
 - 2026-12-12 Made from Lilt (George's suggestion 1). Moved LeverLook.h, assets (fonts, ui, aperture), gen_assets.py (now writes next to itself); added cmake/LeverDesign.cmake, checks/drift.sh, wiki with D1-D4 and the craft rules. Lilt now includes from here (its copies removed). Checked: Lilt's stopped snapshot is identical to before the move (0.0 mean difference), playing/Spotlight differ only by humaniser dots (0.12/0.06); lilt checks/run.sh all pass (pluginval 10 VST3+AU, auval, state compatibility); installed. Also changed: LeverLook.h header now says "include, never copy"; lilt/design pages point at ../../lever-design/assets. usage: see the end line in lilt's log for this task.
+
+## 2026-12-13 Screen pane and key lamp fixed under the new light
+- screen.py: LCD backing matte (Specular IOR Level 0.1, rough 0.9), value (0.0045, 0.0068, 0.0048): pane 27/32/27 against the plate's ~52, grey-green (was 73 grey under the studio light).
+- lib.lamp_socket is now the agreed pinhole (K19), cut into a target; key.py passes the key. Re-rendered both into render/out/locked/, sheet and board refreshed. checks/kit_locked.py 8/8.
+- Also changed: lamp_socket's behaviour (only key.py calls it). Used: 5-hour +1.0%, 7-day +0.0% over 2 min .
+
+## 2026-12-13 Tuning locked (K33-K37), every part re-rendered under the new light
+- George: "Make the plate more even then it's locked I'd say". lib.py: RIG defaults to studio (HDRI 1.4, rot 180, sun 6.5, Medium High Contrast), KNOB edge diamond-cut, GRAPHITE cooler and rough_var 0.06 -> 0.02. K16 struck. wiki/decisions.md and the board updated.
+- Evenness: plate variation across a wide strip 1.95 -> 1.41 (same mean 38/39/44). New checks/kit_locked.py: 8/8 PASS.
+- render/kit/rerender_locked.sh: all 26 parts OK into render/out/locked/ (reference images) plus locked-sheet.png. Fixed on the way: graphite slider slot now cut through (-7).
+- Seen in the re-render, not fixed: the screen's LCD pane reads greyer under the studio light (backing calibrated on the old light); the lit key still carries the old domed lamp.
+- Also changed: every part's look shifts with the shared light and plate (the choices stay). Used: 5-hour +2.0%, 7-day +0.0% over 11 min .
+
+## 2026-12-13 Tuning pass follow-up: C with the plate lifted
+- Calibrated on a plate patch: studio HDRI 1.4 + sun 6.5 under AgX Medium High Contrast gives 38/40/44 (today 39/40/45). Plate tint (0.029, 0.030, 0.035), material grain back to the locked value.
+- render/out/tune/D@2x.png (plate 38/39/44 sd 1.6) and D-code@2x.png (with falloff 8/6 % and grain 1.2 %, sd 3.5). Checked by eye against today: lit knob rings, same plate value. Seen: the plate's slow roughness mottling is more visible under the studio light.
+- Not agreed yet: nothing locked, RIG still defaults to classic. Also changed: assemble_buffer.py tuned plate recipe.
+- Used: 5-hour +0.0%, 7-day +1.0% over 3 min .
+
+## 2026-12-13 Tuning pass on the Buffer plate (studio HDRI, raking light, 4x, finishing)
+- Downloaded with George's OK: Poly Haven Studio Small 09 (CC0, 6.3 MB) to render/hdri/ (git-ignored, README with source).
+- lib.py: RIG switch (LEVER_RIG=studio; default classic, so locked parts unchanged), _studio() rig (HDRI + sun + low raking sun), knob option 'edge' (polished chamfer on the bevel faces). New render/kit/post.py (linear downscale, unsharp, falloff + grain stand-in), measure.py.
+- Bug hit and fixed: edge material set on the WeightedNormal modifier, not the bevel.
+- Measured plate (display 0-255): today 39/40/45 sd 2.5; kit now 40/41/43 sd 1.0; A 37/38/40; B and C 29/31/36 (the Medium High Contrast look darkened them too far); C + code grain sd 3.2.
+- Result by eye: the diamond-cut knob edge (C) gives a real lit ring in place of today's drawn one; B/C plates need lifting back to ~39.
+- Also changed: lib.py additions above (opt-in). Used: 5-hour +3.0%, 7-day +0.0% over 10 min .
+
+## 2026-12-13 Phase 3: Splinter's Buffer plate assembled from the kit
+- New render/kit/assemble_buffer.py (positions from ~/claude/fault/design/splinter_build.py body()), render/kit/crop.py. Compared with a fresh FaultPresets --2x snapshot (Gate Chop) cropped to the same region: render/out/assemble/buffer-compare@2x.png and @1x.
+- Checked by eye side by side: layout, knob angles and text sizes match after one fix (Blender text size needed x1.3 against CSS px; values set to the snapshot's).
+- Not yet done here: the key-lamp pinhole and the graphite slider's shallow slot (neither part is on this plate).
+- Board v21: a-panel waiting on George. Also changed: nothing in Splinter.
+- Used: 5-hour +4.0%, 7-day +1.0% over 7 min .
+
+## 2026-12-13 Aluminium switch b, screw c, thumb b locked: kit complete
+- George: "You can pick". ALU_SWITCH/ALU_SCREW/ALU_THUMB in lib.py, K30-K32 on the board. All 26 parts (20 graphite, 6 aluminium) locked.
+- Board v20. Also changed: nothing else. Used: under 1% (no renders).
+
+## 2026-12-13 Aluminium plate a, walnut a, knob c locked; aluminium switch, screw, thumb rendered
+- George: "go with your picks". ALU_PLATE/WALNUT/ALU_KNOB in lib.py (ALU now marked K27), K27-K29 on the board.
+- New render/kit/alu_switch.py, alu_screw.py (built from screw.py's heads), alu_thumb.py; sheets checked by eye. Fixed: the thumb slot did not cut through the plate, so its floor showed aluminium.
+- Found, not changed: graphite slider.py (K23) has the same shallow cut (-5 in a 6 deep plate); it reads black there because the floor is graphite. Fix when assembling.
+- Board v19 with recommendations (switch b, screw c, thumb b). Also changed: nothing else.
+- Used: 5-hour +2.0%, 7-day +0.0% over 4 min .
+
+## 2026-12-13 Reflection a locked (S4); aluminium plate, walnut, aluminium knobs rendered
+- George: "A it is". REFLECTION in lib.py, S4 on the board and in wiki/decisions.md. All 20 graphite parts locked.
+- Added lib.brushed (new shared material, brushed along X) and lib.ALU (first guess). New render/kit/alu_plate.py, walnut.py, alu_knob.py; sheets checked by eye. Walnut grain redone (wave bands read as corrugation).
+- Board v18 with picks and recommendations (plate a, walnut a, knobs c).
+- Also changed: lib.py gained brushed() and ALU; nothing existing changed.
+- Used: 5-hour +2.0%, 7-day +1.0% over 4 min .
+
+## 2026-12-13 Slider a, depth a, engraving a, card b locked; first screen (Splinter LCD)
+- George: "A for all except b for the fourth". SLIDER/DEPTH_BAR/ENGRAVING/EFFECT_CARD in lib.py, K23-K26 on the board.
+- New render/kit/screen.py per wiki/screens.md: base layer (housing, LCD backing, stand-in waveform + ghost), glass-only overlay PNG (holdout, transparent film and glass), preview composited with a screen blend. Three reflection shapes for the suite-wide choice (soft corner, window, top streak).
+- Found: rendering glass in the same pass washed the pane grey; the layers are now kept apart. Non-metal backing needs a far lower value than the plate to read as dark. Sheet copied to render/out/well/ for the board.
+- Board v17. Also changed: nothing else.
+- Used: 5-hour +3.0%, 7-day +0.0% over 20 min .
+
+## 2026-12-13 Switch a, window a, chip b locked; last four graphite parts rendered
+- George: "go with your picks". SWITCH/DISPLAY/CHIP in lib.py, K20-K22 on the board.
+- New render/kit/slider.py, depth_bar.py, engraving.py (Barlow Condensed 600 from assets/fonts), effect_card.py; sheets checked by eye. Fixed: card lamp overlapping a screw.
+- Board v16 with picks and recommendations (slider a, depth a, engraving a, card b).
+- Also changed: nothing else.
+- Used: 5-hour +2.0%, 7-day +0.0% over 7 min .
+
+## 2026-12-13 Lamp d locked; switch, display window, chip rendered
+- George: "I like the pinhole". LAMP = 'd' in lib.py, K19 on the board. key.py's lit-key still uses the old domed lamp_socket; swap to the pinhole when assembling (not changed yet).
+- New render/kit/switch.py, display.py, chip.py, three versions each; sheets checked by eye. Fixed: slider glossy streak (dropped smooth shading), window b grey pane, window c plate not opened.
+- Board v15 published with picks and my recommendations (switch a, window a, chip b).
+- Also changed: nothing else.
+- Used: 5-hour +1.0%, 7-day +0.0% over 5 min .
+
+## 2026-12-13 Key row b, icon key a locked; lamp round 2
+- George: "B for the key rows", "A for the icon key", none of the lamps. KEY_ROW/ICON_KEY in lib.py, K17/K18 on the board.
+- Lamp round 2 (render/kit/lamp.py d/e/f): pinhole, slit light pipe, faceted jewel. Lit glow lowered to 0.45 with a deeper ochre because 1.3 and 0.7 read peach. Round 1 sheet kept as lamp-sheet-round1.png.
+- Checked by eye on the sheet. Board v14 published.
+- Also changed: nothing else.
+- Used: 5-hour +1% (now 3%), 7-day 52%.

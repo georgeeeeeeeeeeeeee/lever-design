@@ -7,4 +7,5 @@ The Lever Studios look, one copy for every Lvrs plug-in (made 12 Dec 2026 from L
 - `checks/drift.sh`: fails if any plug-in holds its own copy of the look.
 - `tools/compare.py target build [--out f.png] [--regions r.json]`: the match-the-target check every plug-in uses.
 Consumers: Lilt (aluminium); Scatter (graphite) being built. Each plug-in keeps its own layout and its own target/states design pages (e.g. lilt/design).
-Pages: [[decisions]], [[craft]], [[plan]], [[log]].
+- `render/`: the kitset (13 Dec): `parts.json` (every part's prompt), `knob_test.py` (Blender), `build_board.py`. Board: https://claude.ai/artifact/1dH2nitvcGJrhAt8bSEz8u (db `items`, read it first).
+Pages: [[screens]] (George's screen notes, read before any screen work), [[decisions]], [[craft]], [[plan]], [[log]].
