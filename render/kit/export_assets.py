@@ -122,7 +122,7 @@ if 'displays' in which:
 
 if 'screens' in which:
     M, D = 6, 2.0
-    LCD = (0.0045, 0.0068, 0.0048)                     # screen.py, recalibrated for K33
+    LCD = (0.0032, 0.0049, 0.0034)                     # a little darker than screen.py's, so the buffer's drawing keeps its contrast
     for W, H in ((796, 316), (220, 110)):
         transparent(W + 2 * M, H + 2 * M)
         cat = lib.box('catcher', 0, 0, W + 200, H + 200, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
@@ -138,8 +138,10 @@ if 'screens' in which:
         g = lib.prism('glass', lib.rrect(W, H, 4), -0.9, -0.3, m)
         gb = g.modifiers.new('bevel', 'BEVEL'); gb.width = 0.3; gb.segments = 3; gb.limit_method = 'ANGLE'
         g.visible_shadow = False
-        kx, ky = W / 240.0, H / 110.0
-        em = lib.prism('soft', lib.rrect(170 * kx, 90 * ky, 40 * min(kx, ky), (-120 + 20) * kx, (55 - 5) * ky), 200, 200.1,
+        # S4's shape at its own size in the top-left corner (scaled down only for a screen smaller than its 240 x 110):
+        # scaled up with the 796 px buffer it became a blob over the readout and waveform
+        k = min(1.0, W / 240.0, H / 110.0)
+        em = lib.prism('soft', lib.rrect(170 * k, 90 * k, 40 * k, -W / 2 + 20 * k, H / 2 - 5 * k)   # screen.py a: centred 20 in from the left edge, 5 down, 200, 200.1,
                        lib.emissive('soft', (1, 1, 1.02), 2.0, base=(0, 0, 0)))
         em.visible_camera = False; em.visible_shadow = False; em.visible_diffuse = False; em.visible_transmission = False
         sc = bpy.context.scene; sc.cycles.film_transparent_glass = True

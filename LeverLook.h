@@ -28,6 +28,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
+#include <map>
 
 namespace lvrs
 {
@@ -97,8 +98,12 @@ inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangl
     g.drawImage (img, r, juce::RectanglePlacement::stretchToFit);
 }
 
+// A copy of img in plain memory. The 9-slice draws clipped views of an image, and a clipped view of a native (Core
+// Graphics) image draws nothing into a software image, which is where a plug-in's cached static layer is painted.
+inline juce::Image software (const juce::Image& img) { return juce::SoftwareImageType().convert (img); }
+
 // Draw a 2x image stretched over r keeping its corners: a 9-slice, the corner squares `inset` px (at 1x) wide.
-// Each piece is a clipped view of the same pixels (no copy) drawn at float positions.
+// Each piece is a clipped view of the same pixels (no copy) drawn at float positions; give it a software() image.
 inline void drawNine (juce::Graphics& g, const juce::Image& img, juce::Rectangle<float> r, float inset)
 {
     if (! img.isValid()) return;
@@ -122,7 +127,7 @@ struct Kit
     static constexpr float margin = 3.0f;
     static void key (juce::Graphics& g, juce::Rectangle<float> r, bool pressed)
     {
-        static const juce::Image up = image ("gkey-up@2x.png"), down = image ("gkey-down@2x.png");
+        static const juce::Image up = software (image ("gkey-up@2x.png")), down = software (image ("gkey-down@2x.png"));
         drawNine (g, pressed ? down : up, r.expanded (margin), margin + 4.0f);
     }
     static void track (juce::Graphics& g, juce::Rectangle<float> r)            // r: the switch's whole rectangle
@@ -135,7 +140,7 @@ struct Kit
     }
     static void display (juce::Graphics& g, juce::Rectangle<float> r)          // a display window (K21); words and chevron are code
     {
-        static const juce::Image img = image ("gdisplay@2x.png");
+        static const juce::Image img = software (image ("gdisplay@2x.png"));
         drawNine (g, img, r.expanded (margin), margin + 3.0f);
     }
     // A screen well rendered at its real size (gscreen-W-H@2x.png, screens.md layers 1-2: housing and LCD backing).
@@ -168,7 +173,11 @@ private:
         const int hs[] = { 24, 26, 28, 30 };
         int best = 24;
         for (int v : hs) if (std::abs ((float) v - h) < std::abs ((float) best - h)) best = v;
-        return image ((juce::String (stem) + juce::String (best) + "@2x.png").toRawUTF8());
+        static std::map<juce::String, juce::Image> cache;      // software copies, made once
+        const auto name = juce::String (stem) + juce::String (best) + "@2x.png";
+        auto& img = cache[name];
+        if (! img.isValid()) img = software (image (name.toRawUTF8()));
+        return img;
     }
 };
 
@@ -177,7 +186,7 @@ private:
 class GlassLayer : public juce::Component
 {
 public:
-    explicit GlassLayer (float opacity = 0.45f) : alpha (opacity) { setInterceptsMouseClicks (false, false); setOpaque (false); }
+    explicit GlassLayer (float opacity = 0.35f) : alpha (opacity) { setInterceptsMouseClicks (false, false); setOpaque (false); }
     void setScreen (juce::Rectangle<int> screen)
     {
         img = Kit::screenImage (screen.toFloat(), true);
