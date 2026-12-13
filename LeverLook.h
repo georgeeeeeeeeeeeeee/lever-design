@@ -31,6 +31,7 @@
 #include <cstring>
 #include <array>
 #include <map>
+#include <vector>
 
 namespace lvrs
 {
@@ -371,8 +372,7 @@ public:
             const int f = juce::jmax (2, juce::roundToInt (s.radius * k * 0.75f));
             const int sw = juce::jmax (1, w / f), sh = juce::jmax (1, h / f);
             if (small.getWidth() != sw || small.getHeight() != sh) small = juce::Image (juce::Image::ARGB, sw, sh, true, juce::SoftwareImageType());
-            small.clear (small.getBounds());
-            { juce::Graphics sg (small); sg.setImageResamplingQuality (juce::Graphics::highResamplingQuality); sg.drawImage (frame, { 0.0f, 0.0f, (float) sw, (float) sh }); }
+            shrink (frame, small, f);   // an averaged shrink and a light blur (a resampled draw only picks samples)
             g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
             g.setOpacity (juce::jmin (1.0f, s.bloom * 1.6f));
             g.drawImage (small, area.toFloat(), juce::RectanglePlacement::stretchToFit);
@@ -396,6 +396,41 @@ public:
     }
 
 private:
+    // Each small pixel is the average of an f x f block of the frame (premultiplied, so colour and alpha stay together),
+    // then one 3-tap blur each way so the glow has no edges when it's stretched back.
+    static void shrink (const juce::Image& src, juce::Image& dst, int f)
+    {
+        juce::Image::BitmapData in (src, juce::Image::BitmapData::readOnly), out (dst, juce::Image::BitmapData::writeOnly);
+        const int sw = dst.getWidth(), sh = dst.getHeight();
+        std::vector<float> acc ((size_t) (sw * sh * 4), 0.0f);
+        for (int y = 0; y < sh * f && y < in.height; ++y)
+        {
+            const auto* p = reinterpret_cast<const juce::PixelARGB*> (in.getLinePointer (y));
+            float* row = acc.data() + (size_t) ((y / f) * sw * 4);
+            for (int x = 0; x < sw * f && x < in.width; ++x)
+            {
+                float* c = row + (x / f) * 4;
+                c[0] += p[x].getAlpha(); c[1] += p[x].getRed(); c[2] += p[x].getGreen(); c[3] += p[x].getBlue();
+            }
+        }
+        const float n = 1.0f / (float) (f * f);
+        std::vector<float> tmp (acc.size());
+        const auto at = [&] (const std::vector<float>& v, int x, int y, int c) { return v[(size_t) ((juce::jlimit (0, sh - 1, y) * sw + juce::jlimit (0, sw - 1, x)) * 4 + c)]; };
+        for (int y = 0; y < sh; ++y) for (int x = 0; x < sw; ++x) for (int c = 0; c < 4; ++c)
+            tmp[(size_t) ((y * sw + x) * 4 + c)] = (at (acc, x - 1, y, c) + 2.0f * at (acc, x, y, c) + at (acc, x + 1, y, c)) * 0.25f;
+        for (int y = 0; y < sh; ++y)
+        {
+            auto* o = reinterpret_cast<juce::PixelARGB*> (out.getLinePointer (y));
+            for (int x = 0; x < sw; ++x)
+            {
+                float v[4];
+                for (int c = 0; c < 4; ++c) v[c] = (at (tmp, x, y - 1, c) + 2.0f * at (tmp, x, y, c) + at (tmp, x, y + 1, c)) * 0.25f * n;
+                const auto a = (juce::uint8) juce::jlimit (0, 255, juce::roundToInt (v[0]));
+                const auto q = [&] (float c) { return (juce::uint8) juce::jlimit (0, (int) a, juce::roundToInt (c)); };
+                o[x].setARGB (a, q (v[1]), q (v[2]), q (v[3]));
+            }
+        }
+    }
     static void saturate (juce::Image& img, float amount)
     {
         juce::Image::BitmapData d (img, juce::Image::BitmapData::readWrite);
@@ -414,6 +449,15 @@ private:
         }
     }
     juce::Image frame, small, tile;
+};
+
+// The VFD (Lilt's feel grid, S9): the OLED's pipeline set for a vacuum fluorescent display, its glow mint (S7, the
+// palette's layerB): a stronger, tighter glow, no colour push, and the fine mesh a VFD shows in front of its segments.
+// The content draws its own colours (lines, numbers, captions in mint; Lilt's dots keep early blue and late ochre).
+struct VfdFx : OledFx
+{
+    VfdFx() { s = { 0.6f, 4.0f, 1.0f, 0.0f, 0.04f }; }
+    static juce::Colour glow() { return juce::Colour (0xff84c7a8); }   // S7: mint, the palette's layerB
 };
 
 // ---- the surface layer (K36): one pass over the whole window, the same in every plug-in -------------------------

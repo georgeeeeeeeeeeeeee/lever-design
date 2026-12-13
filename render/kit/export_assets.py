@@ -172,6 +172,9 @@ def screens(prefix, plate_mat, sizes, backing=None):
 if 'screens' in which:
     screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((796, 316), (220, 110)))
 
+if 'alu' in which or 'vfd' in which:   # Lilt's feel grid as a VFD (S9): smoky black backing, the S5 glass
+    screens('a', lambda: lib.brushed('plate', lib.ALU), ((684, 164),), backing=(0.0075, 0.008, 0.008))
+
 if 'oled' in which:   # phase 5: Scatter's cloud as an OLED (screens.md: pure black backing; the S5 glass as every screen)
     screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((800, 316),), backing=(0.0, 0.0, 0.0))
 
@@ -282,4 +285,3 @@ if 'alu' in which:
     lib.cut_with(th, lib.prism('grip', lib.rrect(13, 1.0, 0.5), 1.5, 3))
     tmp = os.path.join(out, '_ath.png'); lib.render(tmp); save2x(tmp, 'athumb@2x.png', True)
 
-    screens('a', PLATE, ((684, 164),))   # Lilt's feel grid
