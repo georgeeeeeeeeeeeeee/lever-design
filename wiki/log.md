@@ -17,6 +17,13 @@
 - 2026-12-12 Graphite materials added from George's Scatter design: gknob-36/44/56/72, plate-graphite (Scatter-sized), rail-left/right, tools/gen_graphite.py (output path now next to itself). Fonts in the delivery were byte-identical to ours. LeverLook.h unchanged so far (Graphite tokens come with the Scatter build).
 - 2026-12-12 Made from Lilt (George's suggestion 1). Moved LeverLook.h, assets (fonts, ui, aperture), gen_assets.py (now writes next to itself); added cmake/LeverDesign.cmake, checks/drift.sh, wiki with D1-D4 and the craft rules. Lilt now includes from here (its copies removed). Checked: Lilt's stopped snapshot is identical to before the move (0.0 mean difference), playing/Spotlight differ only by humaniser dots (0.12/0.06); lilt checks/run.sh all pass (pluginval 10 VST3+AU, auval, state compatibility); installed. Also changed: LeverLook.h header now says "include, never copy"; lilt/design pages point at ../../lever-design/assets. usage: see the end line in lilt's log for this task.
 
+## 2026-12-13 Phase 4 first pass: Splinter draws the kit's knobs, plate and rails; SurfaceLayer
+- Committed locally on branch kitset (not pushed): 09b0339 kitset, 11b9a0f assets + SurfaceLayer, then the rail fix. render/kit/export_assets.py makes gknob-36/44/56/72 (body only, shadow catcher, pointer stays code), plate-graphite, rail-left/right at 4x -> @2x. LeverLook.h: SurfaceLayer (K36).
+- Fixed: lib.scene's ortho scale now fits the longer side (the tall rail rendered zoomed 44x). No other part had a tall frame.
+- Splinter (branch kitset-look, f6422db, local): SurfaceLayer added on top; submodule at lever-design kitset. fault_tests pass; checks/target.sh all regions shift 0,0 except 36 px knobs +0,+1 (2x); installed with scripts/install.sh, auval passes. drift.sh and kit_locked.py pass.
+- Also changed: assets/ui graphite files replaced, so Scatter (builds from this tree) picks them up on its next build; tools/gen_graphite.py marked superseded.
+- Used: 5-hour +7.0%, 7-day +1.0% over 10 min .
+
 ## 2026-12-13 Screen pane and key lamp fixed under the new light
 - screen.py: LCD backing matte (Specular IOR Level 0.1, rough 0.9), value (0.0045, 0.0068, 0.0048): pane 27/32/27 against the plate's ~52, grey-green (was 73 grey under the studio light).
 - lib.lamp_socket is now the agreed pinhole (K19), cut into a target; key.py passes the key. Re-rendered both into render/out/locked/, sheet and board refreshed. checks/kit_locked.py 8/8.
