@@ -54,7 +54,7 @@ inline const Palette& palette (Finish f)
         juce::Colour (0xffd39a3f), juce::Colour (0xff7f9dbb), juce::Colour (0xffe7e9ee),
         juce::Colour (0xffa3a6ab), juce::Colour (0xff6b6e74), juce::Colour (0xff8b8e94), juce::Colour (0xffc9ccd1),
         juce::Colour (0xff5e6268), juce::Colour (0xff363940), juce::Colour (0xff2a2d32),
-        juce::Colour (0xff2b2a27), juce::Colour (0xff5f5e59), juce::Colour (0xffa6a59f), juce::Colour (0xffa4a39d),
+        juce::Colour (0xffeeeeea) /* pointer: white paint on the two-tone caps (K39) */, juce::Colour (0xff5f5e59), juce::Colour (0xffa6a59f), juce::Colour (0xffa4a39d),
         juce::Colour (0xff2d2d2b), juce::Colour (0xff77766f), juce::Colour (0xff3f3e3a),
         juce::Colour (0xff4a4944), juce::Colours::black.withAlpha (0.12f), juce::Colours::white.withAlpha (0.62f), juce::Colours::white.withAlpha (0.7f),
         juce::Colour (0xff9d8fe0), juce::Colour (0xff84c7a8)

@@ -14,6 +14,9 @@ want = {
 exp = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'render', 'kit', 'export_assets.py')).read()
 want['K38 bright aluminium plate'] = r"ALU_PLATE_EV = 2\.6"
 src = src + exp
+# K39 (14 Dec 2026): white paint in the aluminium knobs' pointers (Swing keeps ochre, set by Lilt)
+src = src + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'LeverLook.h')).read()
+want['K39 white pointer on aluminium'] = r"0xffeeeeea\) /\* pointer: white paint"
 bad = [k for k, rx in want.items() if not re.search(rx, src)]
 for k in want: print(('FAIL ' if k in bad else 'PASS ') + k)
 sys.exit(1 if bad else 0)

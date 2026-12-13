@@ -131,6 +131,7 @@ D = [
     ['K34', 'Knob edge: the top chamfer diamond-cut bright, a real lit ring in place of the drawn one (every knob).', 'George: it\'s locked I\'d say'],
     ['K35', 'Assets render at 4x and scale down to 2x and 1x in linear light, then a light sharpen (render/kit/post.py).', 'George: it\'s locked I\'d say'],
     ['K36', 'One code layer over the whole window, the same in every plug-in: a soft light falloff (8 % lighter top left, 6 % darker bottom right) and a 1.2 % fine grain. Replaces K16.', 'George: it\'s locked I\'d say'],
+    ['K39', 'White paint in the aluminium knobs\' pointers; Swing keeps its ochre (K13), so ochre stays for state (D2).', 'George: white is nice'],
     ['K38', 'Aluminium plate at Lilt\'s old brightness (+2.6 stops on the plate only, about 202 of 255). Dark aluminium kept for later, with white-filled engraving.', 'George: let\'s use the light one'],
     ['K37', 'Plate (K6 amended): a touch cooler and more even (roughness variation 0.06 to 0.02), so the studio light shows no cloudy patches.', 'George: make the plate more even'],
     ['K30', 'Aluminium switch: b, black channel, aluminium slider.', 'George: you can pick (Claude\'s picks)'],
