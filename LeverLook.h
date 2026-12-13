@@ -180,20 +180,19 @@ struct Kit
         static const juce::Image off = image ("glamp-off@2x.png"), lit = image ("glamp-on@2x.png");
         drawImage (g, on ? lit : off, juce::Rectangle<float> (10.0f, 10.0f).withCentre ({ cx, cy }));
     }
-    // Aluminium only (K31, K23, K32): a screw centred on (cx, cy), one of four turns; a slider slot; its thumb.
+    // Aluminium only (K31): a screw centred on (cx, cy), one of four turns.
     static void screw (juce::Graphics& g, float cx, float cy, int turn)
     {
         drawImage (g, image (("ascrew-" + juce::String (turn & 3) + "@2x.png").toRawUTF8()), juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ cx, cy }));
     }
-    static void slot (juce::Graphics& g, juce::Rectangle<float> r)
+    // The slider slot (K23) and thumb (K32 aluminium, K23 graphite); the finish defaults to Aluminium (Lilt's callers).
+    static void slot (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Aluminium)
     {
-        static const juce::Image img = image ("aslot@2x.png");
-        drawNine (g, img, r.expanded (margin), margin + 3.0f);
+        drawNine (g, part (f, "slot@2x.png"), r.expanded (margin), margin + 3.0f);
     }
-    static void thumb (juce::Graphics& g, juce::Rectangle<float> r)
+    static void thumb (juce::Graphics& g, juce::Rectangle<float> r, Finish f = Finish::Aluminium)
     {
-        static const juce::Image img = image ("athumb@2x.png");
-        drawImage (g, img, r.expanded (margin));
+        drawImage (g, part (f, "thumb@2x.png"), r.expanded (margin));
     }
 
 private:

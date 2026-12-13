@@ -176,7 +176,7 @@ if 'alu' in which or 'vfd' in which:   # Lilt's feel grid as a VFD (S9): smoky b
     screens('a', lambda: lib.brushed('plate', lib.ALU), ((684, 164),), backing=(0.0075, 0.008, 0.008))
 
 if 'oled' in which:   # phase 5: Scatter's cloud as an OLED (screens.md: pure black backing; the S5 glass as every screen)
-    screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((800, 316), (190, 82)), backing=(0.0, 0.0, 0.0))   # the cloud, the envelope
+    screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((800, 316), (190, 82), (578, 548)), backing=(0.0, 0.0, 0.0))   # the cloud, the envelope, Fill Maker's pattern
 
 # ---- Aluminium (Lilt, K27-K32): the same parts as above, cut into the brushed plate, plus the aluminium-only ones.
 #   plate-alu@2x.png          Lilt's plate, 736 x 480, fine straight brushing (K27)
@@ -285,3 +285,19 @@ if 'alu' in which:
     lib.cut_with(th, lib.prism('grip', lib.rrect(13, 1.0, 0.5), 1.5, 3))
     tmp = os.path.join(out, '_ath.png'); lib.render(tmp); save2x(tmp, 'athumb@2x.png', True)
 
+
+
+# Graphite slot and thumb (K23 a: a narrow slot cut through the plate, a plain block thumb), as the aluminium ones:
+#   gslot@2x.png 120 x 6 with a 3 px margin (9-slice, corner 3 px), gthumb@2x.png 16 x 26 with a 3 px margin.
+if 'gslider' in which:
+    transparent(126, 12)
+    cat = lib.box('catcher', 0, 0, 300, 100, -8, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
+    lib.cut_with(cat, lib.prism('slot', lib.rrect(120, 6, 3), -9, 2.0))
+    b = cat.modifiers.new('bevel', 'BEVEL'); b.width = 0.3; b.segments = 2; b.limit_method = 'ANGLE'
+    lib.box('under', 0, 0, 130, 20, -11, -10, lib.paint('under', (0.004, 0.004, 0.005), 0.9))
+    tmp = os.path.join(out, '_gslot.png'); lib.render(tmp); save2x(tmp, 'gslot@2x.png', True)
+    transparent(22, 32)
+    cat = lib.box('catcher', 0, 0, 100, 100, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
+    th = lib.prism('thumb', lib.rrect(16, 26, 3), -0.5, 2.0, lib.blasted('thumb', lib.KEY_MAT))
+    b = th.modifiers.new('bevel', 'BEVEL'); b.width = 0.5; b.segments = 3; b.limit_method = 'ANGLE'
+    tmp = os.path.join(out, '_gth.png'); lib.render(tmp); save2x(tmp, 'gthumb@2x.png', True)
