@@ -17,6 +17,12 @@
 - 2026-12-12 Graphite materials added from George's Scatter design: gknob-36/44/56/72, plate-graphite (Scatter-sized), rail-left/right, tools/gen_graphite.py (output path now next to itself). Fonts in the delivery were byte-identical to ours. LeverLook.h unchanged so far (Graphite tokens come with the Scatter build).
 - 2026-12-12 Made from Lilt (George's suggestion 1). Moved LeverLook.h, assets (fonts, ui, aperture), gen_assets.py (now writes next to itself); added cmake/LeverDesign.cmake, checks/drift.sh, wiki with D1-D4 and the craft rules. Lilt now includes from here (its copies removed). Checked: Lilt's stopped snapshot is identical to before the move (0.0 mean difference), playing/Spotlight differ only by humaniser dots (0.12/0.06); lilt checks/run.sh all pass (pluginval 10 VST3+AU, auval, state compatibility); installed. Also changed: LeverLook.h header now says "include, never copy"; lilt/design pages point at ../../lever-design/assets. usage: see the end line in lilt's log for this task.
 
+## 2026-12-13 Phase 4: Splinter's keys, switches and lamps from the kit
+- export_assets.py: gkey-up/down, gtrack/gslider-24..30, glamp-off/on (transparent, shadow catcher). LeverLook.h: drawNine + lvrs::Kit. LeverDesign.cmake embeds them (graphite). render/kit/onplate.py previews.
+- Splinter 7076096 (kitset-look): Theme.h helpers call lvrs::Kit. Tests pass, target.sh shifts as before, auval passes, installed.
+- Fixed: lamp hole 4 -> 5.5 px and brighter (read as a speck). Seen, left as agreed: up and pressed keys are both dark (K15), the selection reads by its ochre text; the selected switch slider is dark too (K20), selection by white text.
+- Also changed: nothing in Scatter's code; it would pick up the new assets only if it calls lvrs::Kit (it does not yet). Used: 5-hour +5.0%, 7-day +1.0% over 7 min .
+
 ## 2026-12-13 Phase 4 first pass: Splinter draws the kit's knobs, plate and rails; SurfaceLayer
 - Committed locally on branch kitset (not pushed): 09b0339 kitset, 11b9a0f assets + SurfaceLayer, then the rail fix. render/kit/export_assets.py makes gknob-36/44/56/72 (body only, shadow catcher, pointer stays code), plate-graphite, rail-left/right at 4x -> @2x. LeverLook.h: SurfaceLayer (K36).
 - Fixed: lib.scene's ortho scale now fits the longer side (the tall rail rendered zoomed 44x). No other part had a tall frame.
