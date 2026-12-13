@@ -8,6 +8,12 @@ Rendered at 4x (4 render px per UI px), scaled down to @2x in linear light with 
                             (corner 7 px at 1x); down = pressed, lower and darker (the selected one)
   gtrack-H / gslider-H@2x   the switch (K20) at H = 24, 26, 28, 30: the sunk round-ended channel 120 wide, and the raised
                             slider (H - 4 high) on its own, 3 px margin; 3-slice (caps H/2 + 3 and (H-4)/2 + 3 at 1x)
+  gdisplay@2x.png           the display window (K21: a 1 px step down to smoked glass) 120 x 28, 3 px margin, 9-slice
+                            (corner 6 px at 1x); the chevron and the words stay code
+  gscreen-W-H@2x.png        a screen well at its real size (Splinter: 796 x 316 buffer, 220 x 110 scope), 6 px margin:
+                            housing and the LCD backing (screens.md layers 1-2, matte grey-green as screen.py)
+  gscreen-W-H-glass@2x.png  its glass-only overlay (layer 4): S4's soft light over the top-left corner, scaled to the
+                            window, everything else holdout
   glamp-off/on@2x.png       the pinhole lamp (K19) in a key top, 5.5 px hole, 10 px frame (the glow stays code)
 
     blender -b -P render/kit/export_assets.py -- render/out/assets [knobs plate rails]
@@ -104,3 +110,40 @@ if 'lamps' in which:
         mat = lib.emissive('lit', (0.85, 0.30, 0.02), 1.1, base=(0.05, 0.02, 0.0)) if lit else lib.paint('frost', (0.05, 0.045, 0.04), 0.8)
         lib.box('diff', 0, 0, 8, 8, -1.6, -0.9, mat)
         tmp = os.path.join(out, '_lamp.png'); lib.render(tmp); save2x(tmp, name, True)
+
+
+if 'displays' in which:
+    transparent(126, 34)
+    cat = lib.box('catcher', 0, 0, 300, 200, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
+    lib.cut_with(cat, lib.prism('win', lib.rrect(120, 28, 3), -1.0, 2.0))
+    b = cat.modifiers.new('bevel', 'BEVEL'); b.width = 0.3; b.segments = 2; b.limit_method = 'ANGLE'
+    lib.prism('glass', lib.rrect(122, 30, 3), -3, -1.0, lib.paint('glass', (0.004, 0.004, 0.005), 0.06))
+    tmp = os.path.join(out, '_disp.png'); lib.render(tmp); save2x(tmp, 'gdisplay@2x.png', True)
+
+if 'screens' in which:
+    M, D = 6, 2.0
+    LCD = (0.0045, 0.0068, 0.0048)                     # screen.py, recalibrated for K33
+    for W, H in ((796, 316), (220, 110)):
+        transparent(W + 2 * M, H + 2 * M)
+        cat = lib.box('catcher', 0, 0, W + 200, H + 200, -6, 0, lib.blasted('plate', lib.GRAPHITE)); cat.is_shadow_catcher = True
+        lib.cut_with(cat, lib.prism('win', lib.rrect(W, H, 4), -D - 0.5, 2.0))
+        b = cat.modifiers.new('bevel', 'BEVEL'); b.width = 0.4; b.segments = 2; b.limit_method = 'ANGLE'
+        bm = lib.paint('lcd', LCD, 0.9); bm.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.1
+        lib.box('backing', 0, 0, W + 2, H + 2, -D - 2, -D, bm)
+        tmp = os.path.join(out, '_scr.png'); lib.render(tmp); save2x(tmp, f'gscreen-{W}-{H}@2x.png', True)
+        # the glass-only pass: the slab, S4's soft light (screen.py version a, scaled from its 240 x 110 window)
+        m, nt, p = lib._new('glass')
+        # roughness 0.12: the same S4 shape and corner, its edge softened (on the darker K33 LCD a 0.02 slab mirrored it hard)
+        p.inputs['Roughness'].default_value = 0.12; p.inputs['Transmission Weight'].default_value = 1.0; p.inputs['IOR'].default_value = 1.5
+        g = lib.prism('glass', lib.rrect(W, H, 4), -0.9, -0.3, m)
+        gb = g.modifiers.new('bevel', 'BEVEL'); gb.width = 0.3; gb.segments = 3; gb.limit_method = 'ANGLE'
+        g.visible_shadow = False
+        kx, ky = W / 240.0, H / 110.0
+        em = lib.prism('soft', lib.rrect(170 * kx, 90 * ky, 40 * min(kx, ky), (-120 + 20) * kx, (55 - 5) * ky), 200, 200.1,
+                       lib.emissive('soft', (1, 1, 1.02), 2.0, base=(0, 0, 0)))
+        em.visible_camera = False; em.visible_shadow = False; em.visible_diffuse = False; em.visible_transmission = False
+        sc = bpy.context.scene; sc.cycles.film_transparent_glass = True
+        for o in sc.objects:
+            if o.type == 'MESH' and o.name not in ('glass', 'soft'):
+                o.is_holdout = True
+        tmp = os.path.join(out, '_gl.png'); lib.render(tmp); save2x(tmp, f'gscreen-{W}-{H}-glass@2x.png', True)

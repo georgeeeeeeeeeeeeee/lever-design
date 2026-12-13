@@ -133,6 +133,29 @@ struct Kit
     {
         drawNine (g, sized ("gslider-", r.getHeight() + 4.0f), r.expanded (margin), margin + r.getHeight() * 0.5f);
     }
+    static void display (juce::Graphics& g, juce::Rectangle<float> r)          // a display window (K21); words and chevron are code
+    {
+        static const juce::Image img = image ("gdisplay@2x.png");
+        drawNine (g, img, r.expanded (margin), margin + 3.0f);
+    }
+    // A screen well rendered at its real size (gscreen-W-H@2x.png, screens.md layers 1-2: housing and LCD backing).
+    // Returns false when no render of that size exists, so the caller can draw its own.
+    static bool screen (juce::Graphics& g, juce::Rectangle<float> r)
+    {
+        const auto img = screenImage (r, false);
+        if (! img.isValid()) return false;
+        drawImage (g, img, r.expanded (screenMargin));
+        return true;
+    }
+    static constexpr float screenMargin = 6.0f;
+    static juce::Image screenImage (juce::Rectangle<float> r, bool glass)
+    {
+        const juce::String name = "gscreen-" + juce::String (juce::roundToInt (r.getWidth())) + "-" + juce::String (juce::roundToInt (r.getHeight()))
+                                  + (glass ? "-glass" : "") + "@2x.png";
+        for (int i = 0; i < LeverAssets::namedResourceListSize; ++i)
+            if (juce::String (LeverAssets::originalFilenames[i]).endsWith (name)) return image (name.toRawUTF8());
+        return {};
+    }
     static void lamp (juce::Graphics& g, float cx, float cy, bool on)
     {
         static const juce::Image off = image ("glamp-off@2x.png"), lit = image ("glamp-on@2x.png");
@@ -147,6 +170,29 @@ private:
         for (int v : hs) if (std::abs ((float) v - h) < std::abs ((float) best - h)) best = v;
         return image ((juce::String (stem) + juce::String (best) + "@2x.png").toRawUTF8());
     }
+};
+
+// The glass over a screen (screens.md layer 4, S4: the same soft light over the top-left corner on every instrument):
+// only reflections, laid over the live content. Give it the screen's rectangle; it takes no mouse clicks.
+class GlassLayer : public juce::Component
+{
+public:
+    explicit GlassLayer (float opacity = 0.45f) : alpha (opacity) { setInterceptsMouseClicks (false, false); setOpaque (false); }
+    void setScreen (juce::Rectangle<int> screen)
+    {
+        img = Kit::screenImage (screen.toFloat(), true);
+        setBounds (screen.expanded ((int) Kit::screenMargin));
+    }
+    void paint (juce::Graphics& g) override
+    {
+        if (! img.isValid()) return;
+        g.setOpacity (alpha);
+        drawImage (g, img, getLocalBounds().toFloat());
+    }
+
+private:
+    juce::Image img;
+    float alpha;
 };
 
 // ---- the surface layer (K36): one pass over the whole window, the same in every plug-in -------------------------
