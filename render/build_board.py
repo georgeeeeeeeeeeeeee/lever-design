@@ -105,7 +105,7 @@ P = [
     dict(n='Phase 5 · Each plug-in\'s hero', m='The one thing per plug-in that must stay itself, given real design attention. Its own prompt, later.', items=[
         dict(id='h-splinter', s='wait', t='Splinter: the buffer as a real screen: open it in Live', d='<p class="pick">Built 14 Dec at your pick from the LCD bench (between subtle and unstable, S6): ghosting, a slow row shimmer, a rolling band, a rare tear, a 4 % pixel grid, slight flicker. Installed. To do: play something through Splinter in Live and watch the buffer for a minute: does it feel like a slightly unstable LCD, and does every change still read at a glance? Also glance at Live\'s CPU meter with the window open. Bench: <a href="https://claude.ai/artifact/MVVWMaFw8hfMMFVNhwynLb">LCD bench</a>.</p>', c='you OK it; the buffer view still reads at a glance'),
         dict(id='h-scatter', s='todo', t='Scatter: the cloud', d='Your suggestion: crisp OLED, true blacks, low-roughness glass.', c='you OK it; it feels like a sibling of Splinter\'s screen'),
-        dict(id='h-lilt', s='todo', t='Lilt: the feel grid', d='Your suggestion: VFD or segment style, smoky backing, slightly frosted glass. Open: the glow colour. It has to come from our palette (S2), but ochre is kept for state only (D2), so an amber VFD glow needs a palette pick.', c='you OK it')]),
+        dict(id='h-lilt', s='todo', t='Lilt: the feel grid', d='Your suggestion: VFD or segment style, smoky backing, slightly frosted glass. Glow colour: mint #84c7a8 (S7, George: mint it is); the dots keep early blue and late ochre.', c='you OK it')]),
 ]
 D = [
     ['K1', 'The kit is made in order, like a kitset: every part described first, then each made one at a time from a Nano Banana picture into Blender.', 'George'],
@@ -131,6 +131,7 @@ D = [
     ['K34', 'Knob edge: the top chamfer diamond-cut bright, a real lit ring in place of the drawn one (every knob).', 'George: it\'s locked I\'d say'],
     ['K35', 'Assets render at 4x and scale down to 2x and 1x in linear light, then a light sharpen (render/kit/post.py).', 'George: it\'s locked I\'d say'],
     ['K36', 'One code layer over the whole window, the same in every plug-in: a soft light falloff (8 % lighter top left, 6 % darker bottom right) and a 1.2 % fine grain. Replaces K16.', 'George: it\'s locked I\'d say'],
+    ['S7', 'Lilt\'s VFD glows mint (#84c7a8, already in the palette); the feel grid\'s dots keep early blue and late ochre.', 'George: mint it is'],
     ['S6', 'Splinter\'s degraded LCD: ghosting, a row shimmer, a rolling band, rare tears, a 4 % pixel grid, slight flicker (between presets A and B on the bench).', 'George: somewhere between subtle and unstable'],
     ['K39', 'White paint in the aluminium knobs\' pointers; Swing keeps its ochre (K13), so ochre stays for state (D2).', 'George: white is nice'],
     ['K38', 'Aluminium plate at Lilt\'s old brightness (+2.6 stops on the plate only, about 202 of 255). Dark aluminium kept for later, with white-filled engraving.', 'George: let\'s use the light one'],
