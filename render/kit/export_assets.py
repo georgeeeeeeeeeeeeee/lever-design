@@ -133,9 +133,9 @@ if 'displays' in which:
     lib.prism('glass', lib.rrect(122, 30, 3), -3, -1.0, lib.paint('glass', (0.004, 0.004, 0.005), 0.06))
     tmp = os.path.join(out, '_disp.png'); lib.render(tmp); save2x(tmp, 'gdisplay@2x.png', True)
 
-def screens(prefix, plate_mat, sizes):
+def screens(prefix, plate_mat, sizes, backing=None):
     M, D = 6, 2.0
-    LCD = (0.0032, 0.0049, 0.0034)                     # a little darker than screen.py's, so the buffer's drawing keeps its contrast
+    LCD = backing or (0.0032, 0.0049, 0.0034)                     # a little darker than screen.py's, so the buffer's drawing keeps its contrast
     for W, H in sizes:
         transparent(W + 2 * M, H + 2 * M)
         cat = lib.box('catcher', 0, 0, W + 200, H + 200, -6, 0, plate_mat()); cat.is_shadow_catcher = True
@@ -171,6 +171,9 @@ def screens(prefix, plate_mat, sizes):
 
 if 'screens' in which:
     screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((796, 316), (220, 110)))
+
+if 'oled' in which:   # phase 5: Scatter's cloud as an OLED (screens.md: pure black backing; the S5 glass as every screen)
+    screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((800, 316),), backing=(0.0, 0.0, 0.0))
 
 # ---- Aluminium (Lilt, K27-K32): the same parts as above, cut into the brushed plate, plus the aluminium-only ones.
 #   plate-alu@2x.png          Lilt's plate, 736 x 480, fine straight brushing (K27)
