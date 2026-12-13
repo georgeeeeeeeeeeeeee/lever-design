@@ -12,8 +12,8 @@ Rendered at 4x (4 render px per UI px), scaled down to @2x in linear light with 
                             (corner 6 px at 1x); the chevron and the words stay code
   gscreen-W-H@2x.png        a screen well at its real size (Splinter: 796 x 316 buffer, 220 x 110 scope), 6 px margin:
                             housing and the LCD backing (screens.md layers 1-2, matte grey-green as screen.py)
-  gscreen-W-H-glass@2x.png  its glass-only overlay (layer 4): S4's soft light over the top-left corner, scaled to the
-                            window, everything else holdout
+  gscreen-W-H-glass@2x.png  its glass-only overlay (layer 4, S5): a rim round the glass and a soft sheen along the top
+                            edge, everything else holdout
   glamp-off/on@2x.png       the pinhole lamp (K19) in a key top, 5.5 px hole, 10 px frame (the glow stays code)
 
     blender -b -P render/kit/export_assets.py -- render/out/assets [knobs plate rails]
@@ -131,20 +131,25 @@ if 'screens' in which:
         bm = lib.paint('lcd', LCD, 0.9); bm.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.1
         lib.box('backing', 0, 0, W + 2, H + 2, -D - 2, -D, bm)
         tmp = os.path.join(out, '_scr.png'); lib.render(tmp); save2x(tmp, f'gscreen-{W}-{H}@2x.png', True)
-        # the glass-only pass: the slab, S4's soft light (screen.py version a, scaled from its 240 x 110 window)
+        # the glass-only pass (S5, replaces S4's soft corner): no light shape over the content. A rim where the glass
+        # meets the bezel (a wider bevel on the slab, catching the studio light) and a soft sheen along the top edge only,
+        # fading out over the first ~12 px (an emitter strip with a gradient, blurred by the glass roughness).
         m, nt, p = lib._new('glass')
-        # roughness 0.12: the same S4 shape and corner, its edge softened (on the darker K33 LCD a 0.02 slab mirrored it hard)
-        p.inputs['Roughness'].default_value = 0.12; p.inputs['Transmission Weight'].default_value = 1.0; p.inputs['IOR'].default_value = 1.5
+        p.inputs['Roughness'].default_value = 0.10; p.inputs['Transmission Weight'].default_value = 1.0; p.inputs['IOR'].default_value = 1.5
         g = lib.prism('glass', lib.rrect(W, H, 4), -0.9, -0.3, m)
-        gb = g.modifiers.new('bevel', 'BEVEL'); gb.width = 0.3; gb.segments = 3; gb.limit_method = 'ANGLE'
+        gb = g.modifiers.new('bevel', 'BEVEL'); gb.width = 0.8; gb.segments = 4; gb.limit_method = 'ANGLE'
         g.visible_shadow = False
-        # S4's shape at its own size in the top-left corner (scaled down only for a screen smaller than its 240 x 110):
-        # scaled up with the 796 px buffer it became a blob over the readout and waveform
-        k = min(1.0, W / 240.0, H / 110.0)
-        em = lib.prism('soft', lib.rrect(170 * k, 90 * k, 40 * k, -W / 2 + 20 * k, H / 2 - 5 * k), 200, 200.1,   # screen.py a: centred 20 in from the left edge, 5 down
-                       lib.emissive('soft', (1, 1, 1.02), 2.0, base=(0, 0, 0)))
+        em_m, ent, ep = lib._new('sheen')
+        ep.inputs['Base Color'].default_value = (0, 0, 0, 1); ep.inputs['Emission Color'].default_value = (1, 1, 1.02, 1)
+        tc = ent.nodes.new('ShaderNodeTexCoord'); sep = ent.nodes.new('ShaderNodeSeparateXYZ'); mr = ent.nodes.new('ShaderNodeMapRange')
+        mr.inputs['From Min'].default_value = H / 2 - 14; mr.inputs['From Max'].default_value = H / 2
+        mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 7.0
+        ent.links.new(tc.outputs['Object'], sep.inputs[0]); ent.links.new(sep.outputs['Y'], mr.inputs['Value'])
+        ent.links.new(mr.outputs['Result'], ep.inputs['Emission Strength'])
+        em = lib.prism('soft', lib.rrect(W - 8, 16, 2, 0, H / 2 - 7), 200, 200.1, em_m)   # object space = world (prism at origin)
         em.visible_camera = False; em.visible_shadow = False; em.visible_diffuse = False; em.visible_transmission = False
         sc = bpy.context.scene; sc.cycles.film_transparent_glass = True
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value *= 3.0   # this pass only: the rim catches the room
         for o in sc.objects:
             if o.type == 'MESH' and o.name not in ('glass', 'soft'):
                 o.is_holdout = True
