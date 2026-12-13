@@ -1,3 +1,5 @@
+# SUPERSEDED 13 Dec 2026 for the graphite knobs, plate and rails: render/kit/export_assets.py (Blender, K33-K37) now makes
+# gknob-*, plate-graphite and rail-* in assets/ui. Running this script would overwrite them with the old drawn versions.
 import numpy as np, cv2, sys
 rng=np.random.default_rng(11)
 import os

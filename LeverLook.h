@@ -97,6 +97,53 @@ inline void drawImage (juce::Graphics& g, const juce::Image& img, juce::Rectangl
     g.drawImage (img, r, juce::RectanglePlacement::stretchToFit);
 }
 
+// ---- the surface layer (K36): one pass over the whole window, the same in every plug-in -------------------------
+// The rendered parts are lit evenly so they can sit anywhere; this adds what one light across a real faceplate gives:
+// a soft falloff (8 % lighter at the top left, 6 % darker at the bottom right) and a 1.2 % fine grain that the
+// rendered parts and the live text share. Add it last, over everything; it takes no mouse clicks.
+class SurfaceLayer : public juce::Component
+{
+public:
+    SurfaceLayer() { setInterceptsMouseClicks (false, false); setOpaque (false); }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto b = getLocalBounds().toFloat();
+        {   // falloff along the diagonal: light over the top-left half, shade over the bottom-right half
+            juce::ColourGradient light (juce::Colours::white.withAlpha (0.08f * 0.16f), b.getTopLeft(),
+                                        juce::Colours::white.withAlpha (0.0f), b.getCentre(), false);
+            g.setGradientFill (light); g.fillRect (b);
+            juce::ColourGradient shade (juce::Colours::black.withAlpha (0.0f), b.getCentre(),
+                                        juce::Colours::black.withAlpha (0.06f), b.getBottomRight(), false);
+            g.setGradientFill (shade); g.fillRect (b);
+        }
+        g.setTiledImageFill (grain(), 0, 0, 1.0f);
+        g.fillRect (b);
+    }
+
+private:
+    // A 256 px tile of signed noise: white where the noise is above zero, black below, alphas set so that over the
+    // plate (about 40/255) both directions move it by the same 1.2 % (3 levels) at one standard deviation.
+    static const juce::Image& grain()
+    {
+        static const juce::Image tile = []
+        {
+            juce::Image img (juce::Image::ARGB, 256, 256, true);
+            juce::Random r (7);
+            for (int y = 0; y < 256; ++y)
+                for (int x = 0; x < 256; ++x)
+                {
+                    const float n = (float) r.nextDouble() + (float) r.nextDouble() + (float) r.nextDouble() - 1.5f;   // ~normal, sd 0.5
+                    const float levels = 3.0f * n / 0.5f;
+                    img.setPixelAt (x, y, levels >= 0.0f ? juce::Colours::white.withAlpha (juce::jlimit (0.0f, 1.0f, levels / 215.0f))
+                                                         : juce::Colours::black.withAlpha (juce::jlimit (0.0f, 1.0f, -levels / 40.0f)));
+                }
+            return img;
+        }();
+        return tile;
+    }
+};
+
 // ---- type ---------------------------------------------------------------------------------------------------------
 struct Type
 {
