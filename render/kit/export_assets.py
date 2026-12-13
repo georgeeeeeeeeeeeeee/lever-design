@@ -176,7 +176,7 @@ if 'alu' in which or 'vfd' in which:   # Lilt's feel grid as a VFD (S9): smoky b
     screens('a', lambda: lib.brushed('plate', lib.ALU), ((684, 164),), backing=(0.0075, 0.008, 0.008))
 
 if 'oled' in which:   # phase 5: Scatter's cloud as an OLED (screens.md: pure black backing; the S5 glass as every screen)
-    screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((800, 316),), backing=(0.0, 0.0, 0.0))
+    screens('g', lambda: lib.blasted('plate', lib.GRAPHITE), ((800, 316), (190, 82)), backing=(0.0, 0.0, 0.0))   # the cloud, the envelope
 
 # ---- Aluminium (Lilt, K27-K32): the same parts as above, cut into the brushed plate, plus the aluminium-only ones.
 #   plate-alu@2x.png          Lilt's plate, 736 x 480, fine straight brushing (K27)
